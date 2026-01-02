@@ -6,8 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useNotes } from '@/hooks/useNotes';
 import { useProfile } from '@/hooks/useProfile';
-import { getReadingForDay } from '@/data/readingPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote } from 'lucide-react';
+import { useBibleText } from '@/hooks/useBibleText';
+import { readingPlan } from '@/data/readingPlan';
+import { chronologicalPlan } from '@/data/chronologicalPlan';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -19,13 +21,22 @@ const Reading = () => {
   
   const { isCompleted, markAsComplete, unmarkAsComplete } = useReadingProgress();
   const { note, saveNote, loading: noteLoading } = useNotes(dayNumber);
-  const { language } = useProfile();
+  const { language, readingPlanType } = useProfile();
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  
-  const reading = getReadingForDay(dayNumber);
+
+  // Get the correct reading plan
+  const plan = readingPlanType === 'chronological' ? chronologicalPlan : readingPlan;
+  const reading = plan.find(r => r.day === dayNumber);
   const completed = isCompleted(dayNumber);
+
+  // Fetch Bible text
+  const { chapters: bibleChapters, loading: bibleLoading, error: bibleError } = useBibleText(
+    reading?.book || '',
+    reading?.chapters || [],
+    language
+  );
 
   useEffect(() => {
     if (note) {
@@ -104,25 +115,46 @@ const Reading = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="prose dark:prose-invert max-w-none">
-              <p className="text-lg leading-relaxed text-muted-foreground">
-                {language === 'en' ? (
-                  <>
-                    Open your Bible to <strong>{reading.reference.en}</strong> and read today's passage.
-                    <br /><br />
-                    Take your time to reflect on what you read. What stands out to you? 
-                    What is God speaking to you through this passage?
-                  </>
-                ) : (
-                  <>
-                    Abra sua Bíblia em <strong>{reading.reference.pt}</strong> e leia a passagem de hoje.
-                    <br /><br />
-                    Reserve um tempo para refletir sobre o que você leu. O que se destaca para você?
-                    O que Deus está falando com você através desta passagem?
-                  </>
-                )}
-              </p>
-            </div>
+            {bibleLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Loading Bible text...' : 'Carregando texto bíblico...'}
+                </span>
+              </div>
+            ) : bibleError ? (
+              <div className="prose dark:prose-invert max-w-none">
+                <p className="text-lg leading-relaxed text-muted-foreground">
+                  {language === 'en' ? (
+                    <>
+                      Unable to load Bible text. Please open your Bible to <strong>{reading.reference.en}</strong> and read today's passage.
+                    </>
+                  ) : (
+                    <>
+                      Não foi possível carregar o texto bíblico. Por favor, abra sua Bíblia em <strong>{reading.reference.pt}</strong> e leia a passagem de hoje.
+                    </>
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="prose dark:prose-invert max-w-none">
+                {bibleChapters.map((chapter) => (
+                  <div key={chapter.chapter} className="mb-8">
+                    <h3 className="text-xl font-bold mb-4 text-primary">
+                      {reading.book} {chapter.chapter}
+                    </h3>
+                    <div className="text-lg leading-relaxed space-y-1">
+                      {chapter.verses.map((verse) => (
+                        <span key={verse.verse} className="inline">
+                          <sup className="text-xs text-muted-foreground font-bold mr-1">{verse.verse}</sup>
+                          {verse.text}{' '}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

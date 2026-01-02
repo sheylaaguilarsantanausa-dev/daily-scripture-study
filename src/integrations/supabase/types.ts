@@ -19,18 +19,21 @@ export type Database = {
           created_at: string
           id: string
           preferred_language: string
+          reading_plan_type: string
           updated_at: string
         }
         Insert: {
           created_at?: string
           id: string
           preferred_language?: string
+          reading_plan_type?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           preferred_language?: string
+          reading_plan_type?: string
           updated_at?: string
         }
         Relationships: []

@@ -3,10 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 type Language = 'en' | 'pt';
+type ReadingPlanType = 'straight' | 'chronological';
 
 interface Profile {
   id: string;
   preferred_language: Language;
+  reading_plan_type: ReadingPlanType;
 }
 
 export const useProfile = () => {
@@ -37,7 +39,8 @@ export const useProfile = () => {
       if (data) {
         setProfile({
           id: data.id,
-          preferred_language: data.preferred_language as Language
+          preferred_language: data.preferred_language as Language,
+          reading_plan_type: (data.reading_plan_type || 'straight') as ReadingPlanType
         });
       }
     } catch (error) {
@@ -63,10 +66,28 @@ export const useProfile = () => {
     }
   };
 
+  const updateReadingPlanType = async (planType: ReadingPlanType) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ reading_plan_type: planType })
+        .eq('id', user.id);
+
+      if (error) throw error;
+      setProfile(prev => prev ? { ...prev, reading_plan_type: planType } : null);
+    } catch (error) {
+      console.error('Error updating reading plan type:', error);
+    }
+  };
+
   return {
     profile,
     loading,
     updateLanguage,
-    language: profile?.preferred_language || 'en'
+    updateReadingPlanType,
+    language: profile?.preferred_language || 'en',
+    readingPlanType: profile?.reading_plan_type || 'straight'
   };
 };
