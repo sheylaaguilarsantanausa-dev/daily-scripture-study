@@ -5,12 +5,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
-import { ArrowLeft, Globe, LogOut } from 'lucide-react';
+import { ArrowLeft, Globe, LogOut, BookOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { language, updateLanguage } = useProfile();
+  const { language, readingPlanType, updateLanguage, updateReadingPlanType } = useProfile();
   const { signOut, user } = useAuth();
   const { toast } = useToast();
 
@@ -19,6 +19,16 @@ const Settings = () => {
     toast({
       title: 'Language updated',
       description: value === 'en' ? 'Bible text will now be in English' : 'O texto bíblico agora será em Português'
+    });
+  };
+
+  const handlePlanTypeChange = async (value: 'straight' | 'chronological') => {
+    await updateReadingPlanType(value);
+    toast({
+      title: 'Reading plan updated',
+      description: value === 'straight' 
+        ? 'Now reading straight through Genesis to Revelation' 
+        : 'Now reading in chronological order'
     });
   };
 
@@ -40,6 +50,38 @@ const Settings = () => {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+        {/* Reading Plan Type */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              Reading Plan Type
+            </CardTitle>
+            <CardDescription>
+              Choose how you want to read through the Bible
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Label htmlFor="planType">Plan Type</Label>
+              <Select value={readingPlanType} onValueChange={handlePlanTypeChange}>
+                <SelectTrigger id="planType" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="straight">Straight Through (Genesis to Revelation)</SelectItem>
+                  <SelectItem value="chronological">Chronological Order</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground mt-2">
+                {readingPlanType === 'straight' 
+                  ? 'Read the Bible from beginning to end, book by book.'
+                  : 'Read the Bible in the order events occurred historically.'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Language Settings */}
         <Card>
           <CardHeader>
@@ -48,7 +90,7 @@ const Settings = () => {
               Bible Language
             </CardTitle>
             <CardDescription>
-              Choose the language for Bible text references
+              Choose the language for Bible text
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -60,7 +102,7 @@ const Settings = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">English (KJV)</SelectItem>
-                  <SelectItem value="pt">Português (ARC)</SelectItem>
+                  <SelectItem value="pt">Português (Almeida)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
