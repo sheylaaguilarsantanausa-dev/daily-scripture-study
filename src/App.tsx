@@ -10,6 +10,7 @@ import Calendar from "./pages/Calendar";
 import Reading from "./pages/Reading";
 import Settings from "./pages/Settings";
 import Stats from "./pages/Stats";
+import CharacterStudy from "./pages/CharacterStudy";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
             <Route path="/read/:day" element={<Reading />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/stats" element={<Stats />} />
+            <Route path="/character-study" element={<CharacterStudy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

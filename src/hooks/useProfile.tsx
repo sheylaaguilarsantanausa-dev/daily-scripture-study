@@ -9,6 +9,7 @@ interface Profile {
   id: string;
   preferred_language: Language;
   reading_plan_type: ReadingPlanType;
+  character_study: string | null;
 }
 
 export const useProfile = () => {
@@ -40,7 +41,8 @@ export const useProfile = () => {
         setProfile({
           id: data.id,
           preferred_language: data.preferred_language as Language,
-          reading_plan_type: (data.reading_plan_type || 'straight') as ReadingPlanType
+          reading_plan_type: (data.reading_plan_type || 'straight') as ReadingPlanType,
+          character_study: data.character_study || null
         });
       }
     } catch (error) {
@@ -82,12 +84,30 @@ export const useProfile = () => {
     }
   };
 
+  const updateCharacterStudy = async (characterId: string | null) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ character_study: characterId })
+        .eq('id', user.id);
+
+      if (error) throw error;
+      setProfile(prev => prev ? { ...prev, character_study: characterId } : null);
+    } catch (error) {
+      console.error('Error updating character study:', error);
+    }
+  };
+
   return {
     profile,
     loading,
     updateLanguage,
     updateReadingPlanType,
+    updateCharacterStudy,
     language: profile?.preferred_language || 'en',
-    readingPlanType: profile?.reading_plan_type || 'straight'
+    readingPlanType: profile?.reading_plan_type || 'straight',
+    characterStudy: profile?.character_study || null
   };
 };
