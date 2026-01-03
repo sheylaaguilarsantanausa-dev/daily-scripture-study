@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      favorite_verses: {
+        Row: {
+          created_at: string
+          day_number: number
+          id: string
+          user_id: string
+          verse_reference: string
+          verse_text: string
+        }
+        Insert: {
+          created_at?: string
+          day_number: number
+          id?: string
+          user_id: string
+          verse_reference: string
+          verse_text: string
+        }
+        Update: {
+          created_at?: string
+          day_number?: number
+          id?: string
+          user_id?: string
+          verse_reference?: string
+          verse_text?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
