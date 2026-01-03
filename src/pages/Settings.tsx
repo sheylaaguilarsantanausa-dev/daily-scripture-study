@@ -5,12 +5,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
-import { ArrowLeft, Globe, LogOut, BookOpen } from 'lucide-react';
+import { ArrowLeft, Globe, LogOut, BookOpen, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { bibleCharacters } from '@/data/bibleCharacters';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { language, readingPlanType, updateLanguage, updateReadingPlanType } = useProfile();
+  const { language, readingPlanType, characterStudy, updateLanguage, updateReadingPlanType, updateCharacterStudy } = useProfile();
   const { signOut, user } = useAuth();
   const { toast } = useToast();
 
@@ -30,6 +31,25 @@ const Settings = () => {
         ? 'Now reading straight through Genesis to Revelation' 
         : 'Now reading in chronological order'
     });
+  };
+
+  const handleCharacterChange = async (value: string) => {
+    const characterId = value === 'none' ? null : value;
+    await updateCharacterStudy(characterId);
+    
+    if (characterId) {
+      const character = bibleCharacters.find(c => c.id === characterId);
+      toast({
+        title: language === 'en' ? 'Character study selected' : 'Estudo de personagem selecionado',
+        description: language === 'en' 
+          ? `Study the life of ${character?.name}`
+          : `Estude a vida de ${character?.name}`
+      });
+    } else {
+      toast({
+        title: language === 'en' ? 'Character study cleared' : 'Estudo de personagem limpo',
+      });
+    }
   };
 
   const handleSignOut = async () => {
@@ -78,6 +98,56 @@ const Settings = () => {
                   ? 'Read the Bible from beginning to end, book by book.'
                   : 'Read the Bible in the order events occurred historically.'}
               </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Character Study */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-5 w-5" />
+              {language === 'en' ? 'Character Study' : 'Estudo de Personagem'}
+            </CardTitle>
+            <CardDescription>
+              {language === 'en' 
+                ? 'Study the life of biblical characters through key verses'
+                : 'Estude a vida de personagens bíblicos através de versículos-chave'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="character">
+                  {language === 'en' ? 'Select Character' : 'Selecione o Personagem'}
+                </Label>
+                <Select value={characterStudy || 'none'} onValueChange={handleCharacterChange}>
+                  <SelectTrigger id="character" className="w-full">
+                    <SelectValue placeholder={language === 'en' ? 'Choose a character...' : 'Escolha um personagem...'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      {language === 'en' ? '— No character selected —' : '— Nenhum personagem selecionado —'}
+                    </SelectItem>
+                    {bibleCharacters.map((char) => (
+                      <SelectItem key={char.id} value={char.id}>
+                        {char.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {characterStudy && (
+                <div className="pt-2">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {bibleCharacters.find(c => c.id === characterStudy)?.description[language]}
+                  </p>
+                  <Button onClick={() => navigate('/character-study')} className="w-full">
+                    {language === 'en' ? 'Start Character Study' : 'Iniciar Estudo do Personagem'}
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

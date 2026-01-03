@@ -43,6 +43,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          character_study: string | null
           created_at: string
           id: string
           preferred_language: string
@@ -50,6 +51,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          character_study?: string | null
           created_at?: string
           id: string
           preferred_language?: string
@@ -57,6 +59,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          character_study?: string | null
           created_at?: string
           id?: string
           preferred_language?: string

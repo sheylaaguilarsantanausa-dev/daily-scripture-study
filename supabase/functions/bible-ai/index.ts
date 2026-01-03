@@ -11,11 +11,95 @@ serve(async (req) => {
   }
 
   try {
-    const { type, text, reference, language } = await req.json();
+    const { type, text, reference, language, characterName, searchTerms } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
+    }
+
+    // Handle character verses request
+    if (type === "character-verses") {
+      console.log(`Fetching verses for character: ${characterName}`);
+      
+      const systemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista. Liste os 20 versículos mais importantes da Bíblia que mencionam ou são sobre ${characterName}. Para cada versículo, forneça: book (livro em inglês), chapter (número do capítulo), verse (número do versículo), e uma breve descrição do contexto. Retorne APENAS um array JSON sem explicação.`
+        : `You are an expert Bible scholar. List the 20 most important Bible verses that mention or are about ${characterName}. For each verse, provide: book (book name), chapter (chapter number), verse (verse number), and a brief context description. Return ONLY a JSON array with no explanation.`;
+      
+      const userPrompt = language === "pt"
+        ? `Liste os 20 versículos mais importantes sobre ${characterName} na Bíblia.`
+        : `List the 20 most important verses about ${characterName} in the Bible.`;
+
+      const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+      });
+
+      if (!aiResponse.ok) {
+        console.error("AI response error:", aiResponse.status);
+        throw new Error("Failed to get character verses from AI");
+      }
+
+      const aiData = await aiResponse.json();
+      const aiContent = aiData.choices?.[0]?.message?.content || "[]";
+      
+      // Parse the AI response to get verse references
+      let verseRefs = [];
+      try {
+        // Clean the response - remove markdown code blocks if present
+        const cleanContent = aiContent.replace(/```json\n?|\n?```/g, '').trim();
+        verseRefs = JSON.parse(cleanContent);
+      } catch (e) {
+        console.error("Failed to parse AI response:", e, aiContent);
+        verseRefs = [];
+      }
+
+      // Fetch actual verse text from bible-api.com
+      const verses = [];
+      const bibleApiBase = language === "pt" 
+        ? "https://bible-api.com" 
+        : "https://bible-api.com";
+      
+      for (const ref of verseRefs.slice(0, 15)) { // Limit to 15 to avoid too many requests
+        try {
+          const verseRef = `${ref.book} ${ref.chapter}:${ref.verse}`;
+          const translation = language === "pt" ? "?translation=almeida" : "";
+          const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+          
+          const verseResponse = await fetch(apiUrl);
+          if (verseResponse.ok) {
+            const verseData = await verseResponse.json();
+            if (verseData.text) {
+              verses.push({
+                book: ref.book,
+                chapter: ref.chapter,
+                verse: ref.verse,
+                text: verseData.text.trim(),
+                reference: verseRef,
+                context: ref.context || ref.description || ""
+              });
+            }
+          }
+        } catch (e) {
+          console.error(`Failed to fetch verse ${ref.book} ${ref.chapter}:${ref.verse}:`, e);
+        }
+      }
+
+      console.log(`Fetched ${verses.length} verses for ${characterName}`);
+
+      return new Response(JSON.stringify({ verses }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     let systemPrompt = "";

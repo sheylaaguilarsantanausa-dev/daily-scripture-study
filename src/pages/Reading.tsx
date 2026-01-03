@@ -3,8 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useNotes } from '@/hooks/useNotes';
 import { useProfile } from '@/hooks/useProfile';
@@ -13,7 +11,7 @@ import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
 import { useBibleAI } from '@/hooks/useBibleAI';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Users, Filter } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -27,11 +25,10 @@ const Reading = () => {
   const { note, saveNote } = useNotes(dayNumber);
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
-  const { summary, characters, loadingSummary, loadingCharacters, generateSummary, extractCharacters, reset } = useBibleAI();
+  const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [selectedCharacter, setSelectedCharacter] = useState<string>('all');
 
   // Get the correct reading plan
   const plan = readingPlanType === 'chronological' ? chronologicalPlan : readingPlan;
@@ -48,7 +45,6 @@ const Reading = () => {
   // Reset AI data when day changes
   useEffect(() => {
     reset();
-    setSelectedCharacter('all');
   }, [dayNumber, reset]);
 
   useEffect(() => {
@@ -65,21 +61,6 @@ const Reading = () => {
       chapter.verses.map(v => `${v.verse}. ${v.text}`).join(' ')
     ).join('\n\n');
   }, [bibleChapters]);
-
-  // Filter verses by selected character
-  const filteredChapters = useMemo(() => {
-    if (selectedCharacter === 'all' || characters.length === 0) {
-      return bibleChapters;
-    }
-    
-    const character = characters.find(c => c.name === selectedCharacter);
-    if (!character) return bibleChapters;
-    
-    return bibleChapters.map(chapter => ({
-      ...chapter,
-      verses: chapter.verses.filter(v => character.verses.includes(v.verse)),
-    })).filter(chapter => chapter.verses.length > 0);
-  }, [bibleChapters, selectedCharacter, characters]);
 
   const handleSaveNote = async () => {
     setIsSaving(true);
@@ -117,12 +98,6 @@ const Reading = () => {
   const handleGenerateSummary = () => {
     if (fullText && reading) {
       generateSummary(fullText, reading.reference[language], language);
-    }
-  };
-
-  const handleExtractCharacters = () => {
-    if (fullText) {
-      extractCharacters(fullText, language);
     }
   };
 
@@ -186,15 +161,6 @@ const Reading = () => {
                   <Sparkles className="h-4 w-4 mr-2" />
                   {language === 'en' ? 'Generate Summary' : 'Gerar Resumo'}
                 </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={handleExtractCharacters}
-                  disabled={loadingCharacters}
-                >
-                  {loadingCharacters && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  <Users className="h-4 w-4 mr-2" />
-                  {language === 'en' ? 'Find Characters' : 'Encontrar Personagens'}
-                </Button>
               </div>
 
               {/* Summary Display */}
@@ -207,35 +173,6 @@ const Reading = () => {
                   <p className="text-sm leading-relaxed whitespace-pre-line">{summary}</p>
                 </div>
               )}
-
-              {/* Characters Filter */}
-              {characters.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className="font-semibold flex items-center gap-2">
-                    <Filter className="h-4 w-4" />
-                    {language === 'en' ? 'Filter by Character' : 'Filtrar por Personagem'}
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge 
-                      variant={selectedCharacter === 'all' ? 'default' : 'outline'}
-                      className="cursor-pointer"
-                      onClick={() => setSelectedCharacter('all')}
-                    >
-                      {language === 'en' ? 'All Verses' : 'Todos os Versículos'}
-                    </Badge>
-                    {characters.map((char) => (
-                      <Badge
-                        key={char.name}
-                        variant={selectedCharacter === char.name ? 'default' : 'outline'}
-                        className="cursor-pointer"
-                        onClick={() => setSelectedCharacter(char.name)}
-                      >
-                        {char.name} ({char.verses.length})
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         )}
@@ -246,11 +183,6 @@ const Reading = () => {
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
               {reading.reference[language]}
-              {selectedCharacter !== 'all' && (
-                <Badge variant="secondary" className="ml-2">
-                  {selectedCharacter}
-                </Badge>
-              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -277,7 +209,7 @@ const Reading = () => {
               </div>
             ) : (
               <div className="prose dark:prose-invert max-w-none">
-                {filteredChapters.map((chapter) => (
+                {bibleChapters.map((chapter) => (
                   <div key={chapter.chapter} className="mb-8">
                     <h3 className="text-xl font-bold mb-4 text-primary">
                       {reading.book} {chapter.chapter}
