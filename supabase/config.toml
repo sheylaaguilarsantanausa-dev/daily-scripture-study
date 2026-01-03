@@ -1,1 +1,4 @@
 project_id = "zevmwhykvlgkjzltoafo"
+
+[functions.bible-ai]
+verify_jwt = false

@@ -1,15 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useNotes } from '@/hooks/useNotes';
 import { useProfile } from '@/hooks/useProfile';
 import { useBibleText } from '@/hooks/useBibleText';
+import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
+import { useBibleAI } from '@/hooks/useBibleAI';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Users, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -20,11 +24,14 @@ const Reading = () => {
   const { toast } = useToast();
   
   const { isCompleted, markAsComplete, unmarkAsComplete } = useReadingProgress();
-  const { note, saveNote, loading: noteLoading } = useNotes(dayNumber);
+  const { note, saveNote } = useNotes(dayNumber);
   const { language, readingPlanType } = useProfile();
+  const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
+  const { summary, characters, loadingSummary, loadingCharacters, generateSummary, extractCharacters, reset } = useBibleAI();
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [selectedCharacter, setSelectedCharacter] = useState<string>('all');
 
   // Get the correct reading plan
   const plan = readingPlanType === 'chronological' ? chronologicalPlan : readingPlan;
@@ -38,6 +45,12 @@ const Reading = () => {
     language
   );
 
+  // Reset AI data when day changes
+  useEffect(() => {
+    reset();
+    setSelectedCharacter('all');
+  }, [dayNumber, reset]);
+
   useEffect(() => {
     if (note) {
       setNoteContent(note.content);
@@ -46,23 +59,70 @@ const Reading = () => {
     }
   }, [note]);
 
+  // Get full text for AI
+  const fullText = useMemo(() => {
+    return bibleChapters.map(chapter => 
+      chapter.verses.map(v => `${v.verse}. ${v.text}`).join(' ')
+    ).join('\n\n');
+  }, [bibleChapters]);
+
+  // Filter verses by selected character
+  const filteredChapters = useMemo(() => {
+    if (selectedCharacter === 'all' || characters.length === 0) {
+      return bibleChapters;
+    }
+    
+    const character = characters.find(c => c.name === selectedCharacter);
+    if (!character) return bibleChapters;
+    
+    return bibleChapters.map(chapter => ({
+      ...chapter,
+      verses: chapter.verses.filter(v => character.verses.includes(v.verse)),
+    })).filter(chapter => chapter.verses.length > 0);
+  }, [bibleChapters, selectedCharacter, characters]);
+
   const handleSaveNote = async () => {
     setIsSaving(true);
     await saveNote(noteContent);
     setIsSaving(false);
     toast({
-      title: 'Note saved',
-      description: 'Your note has been saved successfully.'
+      title: language === 'en' ? 'Note saved' : 'Anotação salva',
+      description: language === 'en' ? 'Your note has been saved successfully.' : 'Sua anotação foi salva com sucesso.'
     });
   };
 
   const handleToggleComplete = async () => {
     if (completed) {
       await unmarkAsComplete(dayNumber);
-      toast({ title: 'Marked as unread' });
+      toast({ title: language === 'en' ? 'Marked as unread' : 'Marcado como não lido' });
     } else {
       await markAsComplete(dayNumber);
-      toast({ title: 'Marked as complete! 🎉' });
+      toast({ title: language === 'en' ? 'Marked as complete! 🎉' : 'Marcado como concluído! 🎉' });
+    }
+  };
+
+  const handleToggleFavorite = async (chapter: number, verse: number, text: string) => {
+    const reference = `${reading?.book} ${chapter}:${verse}`;
+    const existingId = getFavoriteId(reference);
+    
+    if (existingId) {
+      await removeFavorite(existingId);
+      toast({ title: language === 'en' ? 'Removed from favorites' : 'Removido dos favoritos' });
+    } else {
+      await addFavorite(dayNumber, reference, text);
+      toast({ title: language === 'en' ? 'Added to favorites! ❤️' : 'Adicionado aos favoritos! ❤️' });
+    }
+  };
+
+  const handleGenerateSummary = () => {
+    if (fullText && reading) {
+      generateSummary(fullText, reading.reference[language], language);
+    }
+  };
+
+  const handleExtractCharacters = () => {
+    if (fullText) {
+      extractCharacters(fullText, language);
     }
   };
 
@@ -100,18 +160,97 @@ const Reading = () => {
             className={cn(completed && "bg-green-600 hover:bg-green-700")}
           >
             <Check className="h-4 w-4 mr-2" />
-            {completed ? 'Completed' : 'Mark Complete'}
+            {completed ? (language === 'en' ? 'Completed' : 'Concluído') : (language === 'en' ? 'Mark Complete' : 'Marcar Concluído')}
           </Button>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        {/* AI Tools */}
+        {!bibleLoading && !bibleError && fullText && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5" />
+                {language === 'en' ? 'AI Study Tools' : 'Ferramentas de Estudo com IA'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-3">
+                <Button 
+                  variant="outline" 
+                  onClick={handleGenerateSummary}
+                  disabled={loadingSummary}
+                >
+                  {loadingSummary && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Generate Summary' : 'Gerar Resumo'}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={handleExtractCharacters}
+                  disabled={loadingCharacters}
+                >
+                  {loadingCharacters && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  <Users className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Find Characters' : 'Encontrar Personagens'}
+                </Button>
+              </div>
+
+              {/* Summary Display */}
+              {summary && (
+                <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+                  <h4 className="font-semibold mb-2 flex items-center gap-2">
+                    <Sparkles className="h-4 w-4" />
+                    {language === 'en' ? 'Summary' : 'Resumo'}
+                  </h4>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{summary}</p>
+                </div>
+              )}
+
+              {/* Characters Filter */}
+              {characters.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <Filter className="h-4 w-4" />
+                    {language === 'en' ? 'Filter by Character' : 'Filtrar por Personagem'}
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge 
+                      variant={selectedCharacter === 'all' ? 'default' : 'outline'}
+                      className="cursor-pointer"
+                      onClick={() => setSelectedCharacter('all')}
+                    >
+                      {language === 'en' ? 'All Verses' : 'Todos os Versículos'}
+                    </Badge>
+                    {characters.map((char) => (
+                      <Badge
+                        key={char.name}
+                        variant={selectedCharacter === char.name ? 'default' : 'outline'}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedCharacter(char.name)}
+                      >
+                        {char.name} ({char.verses.length})
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Reading Content */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
               {reading.reference[language]}
+              {selectedCharacter !== 'all' && (
+                <Badge variant="secondary" className="ml-2">
+                  {selectedCharacter}
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -138,18 +277,43 @@ const Reading = () => {
               </div>
             ) : (
               <div className="prose dark:prose-invert max-w-none">
-                {bibleChapters.map((chapter) => (
+                {filteredChapters.map((chapter) => (
                   <div key={chapter.chapter} className="mb-8">
                     <h3 className="text-xl font-bold mb-4 text-primary">
                       {reading.book} {chapter.chapter}
                     </h3>
-                    <div className="text-lg leading-relaxed space-y-1">
-                      {chapter.verses.map((verse) => (
-                        <span key={verse.verse} className="inline">
-                          <sup className="text-xs text-muted-foreground font-bold mr-1">{verse.verse}</sup>
-                          {verse.text}{' '}
-                        </span>
-                      ))}
+                    <div className="text-lg leading-relaxed space-y-2">
+                      {chapter.verses.map((verse) => {
+                        const reference = `${reading.book} ${chapter.chapter}:${verse.verse}`;
+                        const isVerseFavorite = isFavorite(reference);
+                        
+                        return (
+                          <div 
+                            key={verse.verse} 
+                            className={cn(
+                              "group relative inline-flex items-start gap-1 rounded px-1 -mx-1 transition-colors",
+                              isVerseFavorite && "bg-red-100 dark:bg-red-900/30"
+                            )}
+                          >
+                            <sup className="text-xs text-muted-foreground font-bold mr-1 pt-1">{verse.verse}</sup>
+                            <span>{verse.text}</span>
+                            <button
+                              onClick={() => handleToggleFavorite(chapter.chapter, verse.verse, verse.text)}
+                              className={cn(
+                                "opacity-0 group-hover:opacity-100 transition-opacity ml-1 p-1 rounded hover:bg-muted",
+                                isVerseFavorite && "opacity-100"
+                              )}
+                            >
+                              <Heart 
+                                className={cn(
+                                  "h-4 w-4",
+                                  isVerseFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"
+                                )} 
+                              />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ))}
@@ -157,6 +321,28 @@ const Reading = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Favorites for this day */}
+        {favorites.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Heart className="h-5 w-5 fill-red-500 text-red-500" />
+                {language === 'en' ? 'Favorite Verses' : 'Versículos Favoritos'} ({favorites.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {favorites.map((fav) => (
+                  <div key={fav.id} className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+                    <p className="font-semibold text-sm text-red-700 dark:text-red-300">{fav.verse_reference}</p>
+                    <p className="text-sm mt-1">{fav.verse_text}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Notes Section */}
         <Card>
@@ -178,7 +364,7 @@ const Reading = () => {
             />
             <Button onClick={handleSaveNote} disabled={isSaving}>
               <Save className="h-4 w-4 mr-2" />
-              {isSaving ? 'Saving...' : language === 'en' ? 'Save Note' : 'Salvar Anotação'}
+              {isSaving ? (language === 'en' ? 'Saving...' : 'Salvando...') : (language === 'en' ? 'Save Note' : 'Salvar Anotação')}
             </Button>
           </CardContent>
         </Card>
