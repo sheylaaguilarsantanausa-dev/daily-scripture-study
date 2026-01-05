@@ -5,14 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useProfile } from '@/hooks/useProfile';
 import { useCharacterStudy } from '@/hooks/useCharacterStudy';
 import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
-import { ArrowLeft, Loader2, Heart, User, BookOpen } from 'lucide-react';
+import { ArrowLeft, Loader2, Heart, User, BookOpen, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import CharacterTopicCard from '@/components/CharacterTopicCard';
 
 const CharacterStudy = () => {
   const navigate = useNavigate();
   const { language, characterStudy } = useProfile();
-  const { verses, biography, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
+  const { verses, biography, topics, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
   const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(0); // 0 for character study
   const { toast } = useToast();
 
@@ -126,6 +127,35 @@ const CharacterStudy = () => {
             ) : null}
           </CardContent>
         </Card>
+
+        {/* Deep Study Topics */}
+        {!loading && topics.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5" />
+                {language === 'en' ? 'Deep Study Topics' : 'Tópicos de Estudo Aprofundado'}
+              </CardTitle>
+              <CardDescription>
+                {language === 'en' 
+                  ? 'Click on a topic to explore it in detail'
+                  : 'Clique em um tópico para explorá-lo em detalhes'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 md:grid-cols-2">
+                {topics.map((topic, idx) => (
+                  <CharacterTopicCard
+                    key={idx}
+                    topic={topic}
+                    characterName={selectedCharacter.name}
+                    language={language}
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Key Verses Card */}
         <Card>

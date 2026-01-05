@@ -12,10 +12,17 @@ interface CharacterVerse {
   context?: string;
 }
 
+interface CharacterTopic {
+  title: string;
+  summary: string;
+  category: string;
+}
+
 export const useCharacterStudy = () => {
   const { language } = useProfile();
   const [verses, setVerses] = useState<CharacterVerse[]>([]);
   const [biography, setBiography] = useState<string>('');
+  const [topics, setTopics] = useState<CharacterTopic[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,6 +31,7 @@ export const useCharacterStudy = () => {
     setError(null);
     setVerses([]);
     setBiography('');
+    setTopics([]);
 
     try {
       // Use the AI edge function to get character verses and biography
@@ -44,6 +52,9 @@ export const useCharacterStudy = () => {
       if (data?.biography) {
         setBiography(data.biography);
       }
+      if (data?.topics) {
+        setTopics(data.topics);
+      }
     } catch (err) {
       console.error('Error fetching character data:', err);
       setError(language === 'en' 
@@ -57,6 +68,7 @@ export const useCharacterStudy = () => {
   return {
     verses,
     biography,
+    topics,
     loading,
     error,
     fetchVersesForCharacter,
