@@ -24,15 +24,24 @@ serve(async (req) => {
       
       // Generate character biography summary
       const bioSystemPrompt = language === "pt"
-        ? `Você é um estudioso bíblico especialista. Forneça uma biografia concisa e envolvente sobre ${characterName} da Bíblia. Inclua: origem/contexto, principais eventos da vida, papel e importância na história bíblica, lições espirituais de sua vida, e legado. Use 3-4 parágrafos bem estruturados.`
-        : `You are an expert Bible scholar. Provide a concise, engaging biography about ${characterName} from the Bible. Include: background/origin, major life events, role and significance in biblical history, spiritual lessons from their life, and legacy. Use 3-4 well-structured paragraphs.`;
+        ? `Você é um estudioso bíblico especialista. Forneça uma biografia breve (2 parágrafos) sobre ${characterName} da Bíblia, incluindo origem e importância geral.`
+        : `You are an expert Bible scholar. Provide a brief biography (2 paragraphs) about ${characterName} from the Bible, including background and general significance.`;
       
       const bioUserPrompt = language === "pt"
-        ? `Escreva uma biografia sobre ${characterName} da Bíblia.`
-        : `Write a biography about ${characterName} from the Bible.`;
+        ? `Escreva uma biografia breve sobre ${characterName} da Bíblia.`
+        : `Write a brief biography about ${characterName} from the Bible.`;
 
-      // Fetch biography and verses in parallel
-      const [bioResponse, versesAiResponse] = await Promise.all([
+      // Generate study topics for deep dive
+      const topicsSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico. Extraia 6-8 tópicos específicos de estudo sobre ${characterName} da Bíblia. Cada tópico deve ser um aspecto importante da vida, ensinamentos ou legado do personagem. Retorne APENAS um array JSON com objetos contendo: "title" (título do tópico), "summary" (resumo de 1-2 frases), "category" (uma de: "life-event", "relationship", "spiritual", "legacy", "challenge", "teaching").`
+        : `You are a Bible scholar. Extract 6-8 specific study topics about ${characterName} from the Bible. Each topic should be an important aspect of their life, teachings, or legacy. Return ONLY a JSON array with objects containing: "title" (topic title), "summary" (1-2 sentence summary), "category" (one of: "life-event", "relationship", "spiritual", "legacy", "challenge", "teaching").`;
+      
+      const topicsUserPrompt = language === "pt"
+        ? `Liste tópicos de estudo aprofundado sobre ${characterName}.`
+        : `List deep study topics about ${characterName}.`;
+
+      // Fetch biography, topics, and verses in parallel
+      const [bioResponse, topicsResponse, versesAiResponse] = await Promise.all([
         fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -44,6 +53,20 @@ serve(async (req) => {
             messages: [
               { role: "system", content: bioSystemPrompt },
               { role: "user", content: bioUserPrompt },
+            ],
+          }),
+        }),
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: topicsSystemPrompt },
+              { role: "user", content: topicsUserPrompt },
             ],
           }),
         }),
@@ -74,6 +97,22 @@ serve(async (req) => {
         biography = bioData.choices?.[0]?.message?.content || "";
       } else {
         console.error("Biography response error:", bioResponse.status);
+      }
+
+      // Process topics
+      let topics = [];
+      if (topicsResponse.ok) {
+        const topicsData = await topicsResponse.json();
+        const topicsContent = topicsData.choices?.[0]?.message?.content || "[]";
+        try {
+          const cleanTopics = topicsContent.replace(/```json\n?|\n?```/g, '').trim();
+          topics = JSON.parse(cleanTopics);
+        } catch (e) {
+          console.error("Failed to parse topics:", e, topicsContent);
+          topics = [];
+        }
+      } else {
+        console.error("Topics response error:", topicsResponse.status);
       }
 
       // Process verses
@@ -127,9 +166,50 @@ serve(async (req) => {
         }
       }
 
-      console.log(`Fetched ${verses.length} verses and biography for ${characterName}`);
+      console.log(`Fetched ${verses.length} verses, ${topics.length} topics and biography for ${characterName}`);
 
-      return new Response(JSON.stringify({ verses, biography }), {
+      return new Response(JSON.stringify({ verses, biography, topics }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle deep study request for a specific topic
+    if (type === "deep-study") {
+      const { topicTitle, topicSummary } = await req.json().catch(() => ({}));
+      console.log(`Deep study request for topic: ${topicTitle} about ${characterName}`);
+
+      const deepSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista. Forneça um estudo aprofundado sobre o tópico "${topicTitle}" relacionado a ${characterName} da Bíblia. Inclua: contexto histórico, significado bíblico, versículos relevantes, lições espirituais e aplicação prática. Use 4-5 parágrafos detalhados.`
+        : `You are an expert Bible scholar. Provide an in-depth study about the topic "${topicTitle}" related to ${characterName} from the Bible. Include: historical context, biblical significance, relevant verses, spiritual lessons, and practical application. Use 4-5 detailed paragraphs.`;
+      
+      const deepUserPrompt = language === "pt"
+        ? `Faça um estudo aprofundado sobre: "${topicTitle}" - ${topicSummary}`
+        : `Provide a deep study about: "${topicTitle}" - ${topicSummary}`;
+
+      const deepResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: deepSystemPrompt },
+            { role: "user", content: deepUserPrompt },
+          ],
+        }),
+      });
+
+      if (!deepResponse.ok) {
+        console.error("Deep study response error:", deepResponse.status);
+        throw new Error("Failed to get deep study content");
+      }
+
+      const deepData = await deepResponse.json();
+      const content = deepData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ content }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
