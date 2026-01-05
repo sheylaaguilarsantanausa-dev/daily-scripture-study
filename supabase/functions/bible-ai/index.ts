@@ -20,37 +20,69 @@ serve(async (req) => {
 
     // Handle character verses request
     if (type === "character-verses") {
-      console.log(`Fetching verses for character: ${characterName}`);
+      console.log(`Fetching verses and biography for character: ${characterName}`);
       
-      const systemPrompt = language === "pt"
-        ? `Você é um estudioso bíblico especialista. Liste os 20 versículos mais importantes da Bíblia que mencionam ou são sobre ${characterName}. Para cada versículo, forneça: book (livro em inglês), chapter (número do capítulo), verse (número do versículo), e uma breve descrição do contexto. Retorne APENAS um array JSON sem explicação.`
-        : `You are an expert Bible scholar. List the 20 most important Bible verses that mention or are about ${characterName}. For each verse, provide: book (book name), chapter (chapter number), verse (verse number), and a brief context description. Return ONLY a JSON array with no explanation.`;
+      // Generate character biography summary
+      const bioSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista. Forneça uma biografia concisa e envolvente sobre ${characterName} da Bíblia. Inclua: origem/contexto, principais eventos da vida, papel e importância na história bíblica, lições espirituais de sua vida, e legado. Use 3-4 parágrafos bem estruturados.`
+        : `You are an expert Bible scholar. Provide a concise, engaging biography about ${characterName} from the Bible. Include: background/origin, major life events, role and significance in biblical history, spiritual lessons from their life, and legacy. Use 3-4 well-structured paragraphs.`;
       
-      const userPrompt = language === "pt"
-        ? `Liste os 20 versículos mais importantes sobre ${characterName} na Bíblia.`
-        : `List the 20 most important verses about ${characterName} in the Bible.`;
+      const bioUserPrompt = language === "pt"
+        ? `Escreva uma biografia sobre ${characterName} da Bíblia.`
+        : `Write a biography about ${characterName} from the Bible.`;
 
-      const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
+      // Fetch biography and verses in parallel
+      const [bioResponse, versesAiResponse] = await Promise.all([
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: bioSystemPrompt },
+              { role: "user", content: bioUserPrompt },
+            ],
+          }),
         }),
-      });
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: language === "pt"
+                ? `Você é um estudioso bíblico especialista. Liste os 20 versículos mais importantes da Bíblia que mencionam ou são sobre ${characterName}. Para cada versículo, forneça: book (livro em inglês), chapter (número do capítulo), verse (número do versículo), e uma breve descrição do contexto. Retorne APENAS um array JSON sem explicação.`
+                : `You are an expert Bible scholar. List the 20 most important Bible verses that mention or are about ${characterName}. For each verse, provide: book (book name), chapter (chapter number), verse (verse number), and a brief context description. Return ONLY a JSON array with no explanation.` },
+              { role: "user", content: language === "pt"
+                ? `Liste os 20 versículos mais importantes sobre ${characterName} na Bíblia.`
+                : `List the 20 most important verses about ${characterName} in the Bible.` },
+            ],
+          }),
+        }),
+      ]);
 
-      if (!aiResponse.ok) {
-        console.error("AI response error:", aiResponse.status);
+      // Process biography
+      let biography = "";
+      if (bioResponse.ok) {
+        const bioData = await bioResponse.json();
+        biography = bioData.choices?.[0]?.message?.content || "";
+      } else {
+        console.error("Biography response error:", bioResponse.status);
+      }
+
+      // Process verses
+      if (!versesAiResponse.ok) {
+        console.error("AI response error:", versesAiResponse.status);
         throw new Error("Failed to get character verses from AI");
       }
 
-      const aiData = await aiResponse.json();
+      const aiData = await versesAiResponse.json();
       const aiContent = aiData.choices?.[0]?.message?.content || "[]";
       
       // Parse the AI response to get verse references
@@ -95,9 +127,9 @@ serve(async (req) => {
         }
       }
 
-      console.log(`Fetched ${verses.length} verses for ${characterName}`);
+      console.log(`Fetched ${verses.length} verses and biography for ${characterName}`);
 
-      return new Response(JSON.stringify({ verses }), {
+      return new Response(JSON.stringify({ verses, biography }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

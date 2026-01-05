@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 const CharacterStudy = () => {
   const navigate = useNavigate();
   const { language, characterStudy } = useProfile();
-  const { verses, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
+  const { verses, biography, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
   const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(0); // 0 for character study
   const { toast } = useToast();
 
@@ -88,6 +88,46 @@ const CharacterStudy = () => {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        {/* Biography Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-5 w-5" />
+              {language === 'en' ? 'About' : 'Sobre'} {selectedCharacter.name}
+            </CardTitle>
+            <CardDescription>
+              {language === 'en' 
+                ? 'Life summary, significance and spiritual lessons'
+                : 'Resumo de vida, importância e lições espirituais'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Loading biography...' : 'Carregando biografia...'}
+                </span>
+              </div>
+            ) : biography ? (
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {biography.split('\n\n').map((paragraph, idx) => (
+                  <p key={idx} className="text-sm leading-relaxed mb-3 last:mb-0">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            ) : error ? (
+              <p className="text-center text-muted-foreground py-4">
+                {language === 'en' 
+                  ? 'Biography not available.'
+                  : 'Biografia não disponível.'}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {/* Key Verses Card */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
