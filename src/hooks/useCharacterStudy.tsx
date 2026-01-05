@@ -15,6 +15,7 @@ interface CharacterVerse {
 export const useCharacterStudy = () => {
   const { language } = useProfile();
   const [verses, setVerses] = useState<CharacterVerse[]>([]);
+  const [biography, setBiography] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,13 +23,10 @@ export const useCharacterStudy = () => {
     setLoading(true);
     setError(null);
     setVerses([]);
+    setBiography('');
 
     try {
-      // Fetch verses from bible-api.com using search
-      // We'll search for key passages about the character
-      const allVerses: CharacterVerse[] = [];
-      
-      // Use the AI edge function to get character verses
+      // Use the AI edge function to get character verses and biography
       const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
         body: {
           type: 'character-verses',
@@ -43,11 +41,14 @@ export const useCharacterStudy = () => {
       if (data?.verses) {
         setVerses(data.verses);
       }
+      if (data?.biography) {
+        setBiography(data.biography);
+      }
     } catch (err) {
-      console.error('Error fetching character verses:', err);
+      console.error('Error fetching character data:', err);
       setError(language === 'en' 
-        ? 'Failed to load verses. Please try again.' 
-        : 'Falha ao carregar versículos. Tente novamente.');
+        ? 'Failed to load character study. Please try again.' 
+        : 'Falha ao carregar estudo do personagem. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -55,6 +56,7 @@ export const useCharacterStudy = () => {
 
   return {
     verses,
+    biography,
     loading,
     error,
     fetchVersesForCharacter,
