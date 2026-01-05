@@ -143,5 +143,277 @@ export const bibleCharacters: BibleCharacter[] = [
       pt: 'Rei mais sábio de Israel, construtor do Templo'
     },
     searchTerms: ['Solomon']
+  },
+  // Jesus' Twelve Disciples/Apostles
+  {
+    id: 'andrew',
+    name: 'Andrew',
+    description: {
+      en: 'Fisherman, brother of Peter, first called by Jesus',
+      pt: 'Pescador, irmão de Pedro, primeiro chamado por Jesus'
+    },
+    searchTerms: ['Andrew']
+  },
+  {
+    id: 'james-zebedee',
+    name: 'James (son of Zebedee)',
+    description: {
+      en: 'Apostle, brother of John, one of the inner three',
+      pt: 'Apóstolo, irmão de João, um dos três íntimos'
+    },
+    searchTerms: ['James the son of Zebedee', 'James']
+  },
+  {
+    id: 'john-apostle',
+    name: 'John (Apostle)',
+    description: {
+      en: 'Beloved disciple, wrote Gospel of John and Revelation',
+      pt: 'Discípulo amado, escreveu o Evangelho de João e Apocalipse'
+    },
+    searchTerms: ['John']
+  },
+  {
+    id: 'philip',
+    name: 'Philip',
+    description: {
+      en: 'Apostle from Bethsaida, brought Nathanael to Jesus',
+      pt: 'Apóstolo de Betsaida, trouxe Natanael a Jesus'
+    },
+    searchTerms: ['Philip']
+  },
+  {
+    id: 'bartholomew',
+    name: 'Bartholomew (Nathanael)',
+    description: {
+      en: 'Apostle whom Jesus saw under the fig tree',
+      pt: 'Apóstolo que Jesus viu debaixo da figueira'
+    },
+    searchTerms: ['Bartholomew', 'Nathanael']
+  },
+  {
+    id: 'matthew',
+    name: 'Matthew',
+    description: {
+      en: 'Tax collector who became an apostle, wrote a Gospel',
+      pt: 'Cobrador de impostos que se tornou apóstolo, escreveu um Evangelho'
+    },
+    searchTerms: ['Matthew', 'Levi']
+  },
+  {
+    id: 'thomas',
+    name: 'Thomas',
+    description: {
+      en: 'Apostle who doubted, later confessed Jesus as Lord',
+      pt: 'Apóstolo que duvidou, depois confessou Jesus como Senhor'
+    },
+    searchTerms: ['Thomas', 'Didymus']
+  },
+  {
+    id: 'james-alphaeus',
+    name: 'James (son of Alphaeus)',
+    description: {
+      en: 'Apostle also known as James the Less',
+      pt: 'Apóstolo também conhecido como Tiago Menor'
+    },
+    searchTerms: ['James the son of Alphaeus', 'James the Less']
+  },
+  {
+    id: 'thaddaeus',
+    name: 'Thaddaeus (Judas son of James)',
+    description: {
+      en: 'Apostle also called Lebbaeus',
+      pt: 'Apóstolo também chamado Lebeu'
+    },
+    searchTerms: ['Thaddaeus', 'Lebbaeus', 'Judas son of James']
+  },
+  {
+    id: 'simon-zealot',
+    name: 'Simon the Zealot',
+    description: {
+      en: 'Apostle known for his zeal',
+      pt: 'Apóstolo conhecido por seu zelo'
+    },
+    searchTerms: ['Simon the Zealot', 'Simon the Canaanite']
+  },
+  {
+    id: 'judas-iscariot',
+    name: 'Judas Iscariot',
+    description: {
+      en: 'Apostle who betrayed Jesus for thirty pieces of silver',
+      pt: 'Apóstolo que traiu Jesus por trinta moedas de prata'
+    },
+    searchTerms: ['Judas Iscariot']
+  },
+  {
+    id: 'matthias',
+    name: 'Matthias',
+    description: {
+      en: 'Chosen to replace Judas as an apostle',
+      pt: 'Escolhido para substituir Judas como apóstolo'
+    },
+    searchTerms: ['Matthias']
+  },
+  // Other important characters
+  {
+    id: 'barnabas',
+    name: 'Barnabas',
+    description: {
+      en: 'Encourager who traveled with Paul on missionary journeys',
+      pt: 'Encorajador que viajou com Paulo em viagens missionárias'
+    },
+    searchTerms: ['Barnabas']
+  },
+  {
+    id: 'timothy',
+    name: 'Timothy',
+    description: {
+      en: 'Young disciple mentored by Paul',
+      pt: 'Jovem discípulo orientado por Paulo'
+    },
+    searchTerms: ['Timothy']
+  },
+  {
+    id: 'noah',
+    name: 'Noah',
+    description: {
+      en: 'Built the ark and saved his family from the flood',
+      pt: 'Construiu a arca e salvou sua família do dilúvio'
+    },
+    searchTerms: ['Noah']
+  },
+  {
+    id: 'isaac',
+    name: 'Isaac',
+    description: {
+      en: 'Son of Abraham, father of Jacob and Esau',
+      pt: 'Filho de Abraão, pai de Jacó e Esaú'
+    },
+    searchTerms: ['Isaac']
+  },
+  {
+    id: 'joshua',
+    name: 'Joshua',
+    description: {
+      en: 'Led Israel into the Promised Land after Moses',
+      pt: 'Liderou Israel para a Terra Prometida após Moisés'
+    },
+    searchTerms: ['Joshua']
+  },
+  {
+    id: 'gideon',
+    name: 'Gideon',
+    description: {
+      en: 'Judge who defeated the Midianites with 300 men',
+      pt: 'Juiz que derrotou os midianitas com 300 homens'
+    },
+    searchTerms: ['Gideon']
+  },
+  {
+    id: 'samson',
+    name: 'Samson',
+    description: {
+      en: 'Judge with supernatural strength',
+      pt: 'Juiz com força sobrenatural'
+    },
+    searchTerms: ['Samson']
+  },
+  {
+    id: 'jeremiah',
+    name: 'Jeremiah',
+    description: {
+      en: 'Weeping prophet who warned Judah of destruction',
+      pt: 'Profeta choroso que alertou Judá sobre a destruição'
+    },
+    searchTerms: ['Jeremiah']
+  },
+  {
+    id: 'isaiah',
+    name: 'Isaiah',
+    description: {
+      en: 'Prophet who foretold the coming Messiah',
+      pt: 'Profeta que predisse a vinda do Messias'
+    },
+    searchTerms: ['Isaiah']
+  },
+  {
+    id: 'ezekiel',
+    name: 'Ezekiel',
+    description: {
+      en: 'Prophet who saw visions of God\'s glory',
+      pt: 'Profeta que teve visões da glória de Deus'
+    },
+    searchTerms: ['Ezekiel']
+  },
+  {
+    id: 'jonah',
+    name: 'Jonah',
+    description: {
+      en: 'Prophet swallowed by a great fish',
+      pt: 'Profeta engolido por um grande peixe'
+    },
+    searchTerms: ['Jonah']
+  },
+  {
+    id: 'job',
+    name: 'Job',
+    description: {
+      en: 'Righteous man who suffered but kept his faith',
+      pt: 'Homem justo que sofreu mas manteve sua fé'
+    },
+    searchTerms: ['Job']
+  },
+  {
+    id: 'nehemiah',
+    name: 'Nehemiah',
+    description: {
+      en: 'Rebuilt the walls of Jerusalem',
+      pt: 'Reconstruiu os muros de Jerusalém'
+    },
+    searchTerms: ['Nehemiah']
+  },
+  {
+    id: 'deborah',
+    name: 'Deborah',
+    description: {
+      en: 'Prophetess and judge who led Israel to victory',
+      pt: 'Profetisa e juíza que liderou Israel à vitória'
+    },
+    searchTerms: ['Deborah']
+  },
+  {
+    id: 'hannah',
+    name: 'Hannah',
+    description: {
+      en: 'Mother of Samuel who prayed faithfully for a child',
+      pt: 'Mãe de Samuel que orou fielmente por um filho'
+    },
+    searchTerms: ['Hannah']
+  },
+  {
+    id: 'mary-magdalene',
+    name: 'Mary Magdalene',
+    description: {
+      en: 'Devoted follower of Jesus, first to see Him risen',
+      pt: 'Seguidora devota de Jesus, primeira a vê-Lo ressuscitado'
+    },
+    searchTerms: ['Mary Magdalene']
+  },
+  {
+    id: 'martha',
+    name: 'Martha',
+    description: {
+      en: 'Sister of Mary and Lazarus, served Jesus faithfully',
+      pt: 'Irmã de Maria e Lázaro, serviu Jesus fielmente'
+    },
+    searchTerms: ['Martha']
+  },
+  {
+    id: 'lazarus',
+    name: 'Lazarus',
+    description: {
+      en: 'Friend of Jesus raised from the dead',
+      pt: 'Amigo de Jesus ressuscitado dos mortos'
+    },
+    searchTerms: ['Lazarus']
   }
 ];
