@@ -7,7 +7,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { ArrowLeft, Globe, LogOut, BookOpen, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { bibleCharacters } from '@/data/bibleCharacters';
+import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCategory } from '@/data/bibleCharacters';
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -129,11 +129,22 @@ const Settings = () => {
                     <SelectItem value="none">
                       {language === 'en' ? '— No character selected —' : '— Nenhum personagem selecionado —'}
                     </SelectItem>
-                    {bibleCharacters.map((char) => (
-                      <SelectItem key={char.id} value={char.id}>
-                        {char.name}
-                      </SelectItem>
-                    ))}
+                    {(Object.keys(getCharactersByCategory()) as CharacterCategory[]).map((category) => {
+                      const chars = getCharactersByCategory()[category];
+                      if (chars.length === 0) return null;
+                      return (
+                        <div key={category}>
+                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground bg-muted/50">
+                            {categoryLabels[category][language]}
+                          </div>
+                          {chars.map((char) => (
+                            <SelectItem key={char.id} value={char.id}>
+                              {char.name}
+                            </SelectItem>
+                          ))}
+                        </div>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
