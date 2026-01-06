@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useProfile } from '@/hooks/useProfile';
 import { useCharacterStudy } from '@/hooks/useCharacterStudy';
 import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
-import { ArrowLeft, Loader2, Heart, User, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Heart, User, BookOpen, Sparkles, ScrollText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import CharacterTopicCard from '@/components/CharacterTopicCard';
@@ -14,7 +14,7 @@ import GenealogyTree from '@/components/GenealogyTree';
 const CharacterStudy = () => {
   const navigate = useNavigate();
   const { language, characterStudy } = useProfile();
-  const { verses, biography, topics, genealogy, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
+  const { verses, biography, topics, genealogy, apocryphalInfo, apocryphalLoading, loading, error, fetchVersesForCharacter, fetchApocryphalInfo, characters } = useCharacterStudy();
   const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(0); // 0 for character study
   const { toast } = useToast();
 
@@ -165,6 +165,55 @@ const CharacterStudy = () => {
           language={language}
           loading={loading}
         />
+
+        {/* What the Apocryphal Says */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ScrollText className="h-5 w-5" />
+              {language === 'en' ? 'What the Apocryphal Says' : 'O Que os Apócrifos Dizem'}
+            </CardTitle>
+            <CardDescription>
+              {language === 'en' 
+                ? `Information about ${selectedCharacter.name} from apocryphal texts and ancient writings`
+                : `Informações sobre ${selectedCharacter.name} dos textos apócrifos e escritos antigos`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {apocryphalInfo ? (
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {apocryphalInfo.split('\n\n').map((paragraph, idx) => (
+                  <p key={idx} className="text-sm leading-relaxed mb-3 last:mb-0">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            ) : apocryphalLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Loading apocryphal information...' : 'Carregando informações apócrifas...'}
+                </span>
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <p className="text-muted-foreground mb-4">
+                  {language === 'en' 
+                    ? 'Click below to discover what the apocryphal books say about this character'
+                    : 'Clique abaixo para descobrir o que os livros apócrifos dizem sobre este personagem'}
+                </p>
+                <Button 
+                  variant="outline" 
+                  onClick={() => fetchApocryphalInfo(selectedCharacter.name)}
+                  disabled={apocryphalLoading}
+                >
+                  <ScrollText className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Load Apocryphal Info' : 'Carregar Info Apócrifa'}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Key Verses Card */}
         <Card>

@@ -5,13 +5,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
-import { ArrowLeft, Globe, LogOut, BookOpen, User } from 'lucide-react';
+import { ArrowLeft, Globe, LogOut, BookOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCategory } from '@/data/bibleCharacters';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { language, readingPlanType, characterStudy, updateLanguage, updateReadingPlanType, updateCharacterStudy } = useProfile();
+  const { language, readingPlanType, updateLanguage, updateReadingPlanType } = useProfile();
   const { signOut, user } = useAuth();
   const { toast } = useToast();
 
@@ -33,25 +32,6 @@ const Settings = () => {
     });
   };
 
-  const handleCharacterChange = async (value: string) => {
-    const characterId = value === 'none' ? null : value;
-    await updateCharacterStudy(characterId);
-    
-    if (characterId) {
-      const character = bibleCharacters.find(c => c.id === characterId);
-      toast({
-        title: language === 'en' ? 'Character study selected' : 'Estudo de personagem selecionado',
-        description: language === 'en' 
-          ? `Study the life of ${character?.name}`
-          : `Estude a vida de ${character?.name}`
-      });
-    } else {
-      toast({
-        title: language === 'en' ? 'Character study cleared' : 'Estudo de personagem limpo',
-      });
-    }
-  };
-
   const handleSignOut = async () => {
     await signOut();
     navigate('/auth');
@@ -65,7 +45,7 @@ const Settings = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-xl font-bold">Settings</h1>
+          <h1 className="text-xl font-bold">{language === 'en' ? 'Settings' : 'Configurações'}</h1>
         </div>
       </header>
 
@@ -75,90 +55,39 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
-              Reading Plan Type
+              {language === 'en' ? 'Reading Plan Type' : 'Tipo de Plano de Leitura'}
             </CardTitle>
             <CardDescription>
-              Choose how you want to read through the Bible
+              {language === 'en' 
+                ? 'Choose how you want to read through the Bible'
+                : 'Escolha como você quer ler a Bíblia'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <Label htmlFor="planType">Plan Type</Label>
+              <Label htmlFor="planType">{language === 'en' ? 'Plan Type' : 'Tipo de Plano'}</Label>
               <Select value={readingPlanType} onValueChange={handlePlanTypeChange}>
                 <SelectTrigger id="planType" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="straight">Straight Through (Genesis to Revelation)</SelectItem>
-                  <SelectItem value="chronological">Chronological Order</SelectItem>
+                  <SelectItem value="straight">
+                    {language === 'en' ? 'Straight Through (Genesis to Revelation)' : 'Sequencial (Gênesis a Apocalipse)'}
+                  </SelectItem>
+                  <SelectItem value="chronological">
+                    {language === 'en' ? 'Chronological Order' : 'Ordem Cronológica'}
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground mt-2">
                 {readingPlanType === 'straight' 
-                  ? 'Read the Bible from beginning to end, book by book.'
-                  : 'Read the Bible in the order events occurred historically.'}
+                  ? (language === 'en' 
+                    ? 'Read the Bible from beginning to end, book by book.'
+                    : 'Leia a Bíblia do início ao fim, livro por livro.')
+                  : (language === 'en' 
+                    ? 'Read the Bible in the order events occurred historically.'
+                    : 'Leia a Bíblia na ordem em que os eventos ocorreram historicamente.')}
               </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Character Study */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
-              {language === 'en' ? 'Character Study' : 'Estudo de Personagem'}
-            </CardTitle>
-            <CardDescription>
-              {language === 'en' 
-                ? 'Study the life of biblical characters through key verses'
-                : 'Estude a vida de personagens bíblicos através de versículos-chave'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="character">
-                  {language === 'en' ? 'Select Character' : 'Selecione o Personagem'}
-                </Label>
-                <Select value={characterStudy || 'none'} onValueChange={handleCharacterChange}>
-                  <SelectTrigger id="character" className="w-full">
-                    <SelectValue placeholder={language === 'en' ? 'Choose a character...' : 'Escolha um personagem...'} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      {language === 'en' ? '— No character selected —' : '— Nenhum personagem selecionado —'}
-                    </SelectItem>
-                    {(Object.keys(getCharactersByCategory()) as CharacterCategory[]).map((category) => {
-                      const chars = getCharactersByCategory()[category];
-                      if (chars.length === 0) return null;
-                      return (
-                        <div key={category}>
-                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground bg-muted/50">
-                            {categoryLabels[category][language]}
-                          </div>
-                          {chars.map((char) => (
-                            <SelectItem key={char.id} value={char.id}>
-                              {char.name}
-                            </SelectItem>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              {characterStudy && (
-                <div className="pt-2">
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {bibleCharacters.find(c => c.id === characterStudy)?.description[language]}
-                  </p>
-                  <Button onClick={() => navigate('/character-study')} className="w-full">
-                    {language === 'en' ? 'Start Character Study' : 'Iniciar Estudo do Personagem'}
-                  </Button>
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -168,15 +97,17 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Globe className="h-5 w-5" />
-              Bible Language
+              {language === 'en' ? 'Bible Language' : 'Idioma da Bíblia'}
             </CardTitle>
             <CardDescription>
-              Choose the language for Bible text
+              {language === 'en' 
+                ? 'Choose the language for Bible text'
+                : 'Escolha o idioma do texto bíblico'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <Label htmlFor="language">Language</Label>
+              <Label htmlFor="language">{language === 'en' ? 'Language' : 'Idioma'}</Label>
               <Select value={language} onValueChange={handleLanguageChange}>
                 <SelectTrigger id="language" className="w-full">
                   <SelectValue />
@@ -193,9 +124,11 @@ const Settings = () => {
         {/* Account Settings */}
         <Card>
           <CardHeader>
-            <CardTitle>Account</CardTitle>
+            <CardTitle>{language === 'en' ? 'Account' : 'Conta'}</CardTitle>
             <CardDescription>
-              Manage your account settings
+              {language === 'en' 
+                ? 'Manage your account settings'
+                : 'Gerencie as configurações da sua conta'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -207,7 +140,7 @@ const Settings = () => {
             </div>
             <Button variant="destructive" onClick={handleSignOut} className="w-full">
               <LogOut className="h-4 w-4 mr-2" />
-              Sign Out
+              {language === 'en' ? 'Sign Out' : 'Sair'}
             </Button>
           </CardContent>
         </Card>

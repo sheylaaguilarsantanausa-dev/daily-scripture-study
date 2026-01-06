@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { BookOpen, Calendar, Globe, Loader2, Sparkles } from 'lucide-react';
+import { ApocryphalBook } from '@/data/apocryphalBooks';
+import { supabase } from '@/integrations/supabase/client';
+
+interface ApocryphalCardProps {
+  book: ApocryphalBook;
+  language: 'en' | 'pt';
+}
+
+const ApocryphalCard = ({ book, language }: ApocryphalCardProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [content, setContent] = useState<string>('');
+  const [summary, setSummary] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [loadingSummary, setLoadingSummary] = useState(false);
+
+  const handleRead = async () => {
+    setIsOpen(true);
+    if (!content) {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase.functions.invoke('bible-ai', {
+          body: {
+            type: 'apocryphal-content',
+            bookId: book.id,
+            bookName: book.name[language],
+            language
+          }
+        });
+        
+        if (error) throw error;
+        setContent(data?.content || '');
+      } catch (err) {
+        console.error('Error fetching apocryphal content:', err);
+        setContent(language === 'en' 
+          ? 'Failed to load content. Please try again.' 
+          : 'Falha ao carregar conteúdo. Tente novamente.');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleSummarize = async () => {
+    if (summary) return;
+    
+    setLoadingSummary(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('bible-ai', {
+        body: {
+          type: 'apocryphal-summary',
+          bookId: book.id,
+          bookName: book.name[language],
+          language
+        }
+      });
+      
+      if (error) throw error;
+      setSummary(data?.summary || '');
+    } catch (err) {
+      console.error('Error fetching summary:', err);
+      setSummary(language === 'en' 
+        ? 'Failed to generate summary. Please try again.' 
+        : 'Falha ao gerar resumo. Tente novamente.');
+    } finally {
+      setLoadingSummary(false);
+    }
+  };
+
+  return (
+    <>
+      <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={handleRead}>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-primary" />
+            {book.name[language]}
+          </CardTitle>
+          <CardDescription className="text-xs">
+            {book.description[language]}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Globe className="h-3 w-3" />
+              {book.origin}
+            </span>
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {book.period}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              {book.name[language]}
+            </DialogTitle>
+            <DialogDescription>
+              {book.description[language]} • {book.origin} • {book.period}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex gap-2 mb-4">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleSummarize}
+              disabled={loadingSummary}
+            >
+              {loadingSummary ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Sparkles className="h-4 w-4 mr-2" />
+              )}
+              {language === 'en' ? 'Summarize' : 'Resumir'}
+            </Button>
+          </div>
+
+          {summary && (
+            <div className="bg-primary/5 p-4 rounded-lg mb-4 border border-primary/20">
+              <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                {language === 'en' ? 'Summary' : 'Resumo'}
+              </h4>
+              <p className="text-sm leading-relaxed">{summary}</p>
+            </div>
+          )}
+
+          <ScrollArea className="h-[400px] pr-4">
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Loading content...' : 'Carregando conteúdo...'}
+                </span>
+              </div>
+            ) : (
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {content.split('\n\n').map((paragraph, idx) => (
+                  <p key={idx} className="text-sm leading-relaxed mb-3">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+export default ApocryphalCard;
