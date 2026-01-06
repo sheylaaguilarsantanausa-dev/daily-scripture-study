@@ -18,11 +18,30 @@ interface CharacterTopic {
   category: string;
 }
 
+interface FamilyMember {
+  name: string;
+  relationship: string;
+  description: string;
+  isInBible: boolean;
+}
+
+interface GenealogyData {
+  parents: FamilyMember[];
+  spouse: FamilyMember[];
+  children: FamilyMember[];
+  siblings: FamilyMember[];
+  ancestors: FamilyMember[];
+  descendants: FamilyMember[];
+}
+
 export const useCharacterStudy = () => {
   const { language } = useProfile();
   const [verses, setVerses] = useState<CharacterVerse[]>([]);
   const [biography, setBiography] = useState<string>('');
   const [topics, setTopics] = useState<CharacterTopic[]>([]);
+  const [genealogy, setGenealogy] = useState<GenealogyData>({
+    parents: [], spouse: [], children: [], siblings: [], ancestors: [], descendants: []
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +51,7 @@ export const useCharacterStudy = () => {
     setVerses([]);
     setBiography('');
     setTopics([]);
+    setGenealogy({ parents: [], spouse: [], children: [], siblings: [], ancestors: [], descendants: [] });
 
     try {
       // Use the AI edge function to get character verses and biography
@@ -55,6 +75,9 @@ export const useCharacterStudy = () => {
       if (data?.topics) {
         setTopics(data.topics);
       }
+      if (data?.genealogy) {
+        setGenealogy(data.genealogy);
+      }
     } catch (err) {
       console.error('Error fetching character data:', err);
       setError(language === 'en' 
@@ -69,6 +92,7 @@ export const useCharacterStudy = () => {
     verses,
     biography,
     topics,
+    genealogy,
     loading,
     error,
     fetchVersesForCharacter,

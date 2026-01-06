@@ -9,11 +9,12 @@ import { ArrowLeft, Loader2, Heart, User, BookOpen, Sparkles } from 'lucide-reac
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import CharacterTopicCard from '@/components/CharacterTopicCard';
+import GenealogyTree from '@/components/GenealogyTree';
 
 const CharacterStudy = () => {
   const navigate = useNavigate();
   const { language, characterStudy } = useProfile();
-  const { verses, biography, topics, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
+  const { verses, biography, topics, genealogy, loading, error, fetchVersesForCharacter, characters } = useCharacterStudy();
   const { addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(0); // 0 for character study
   const { toast } = useToast();
 
@@ -156,6 +157,14 @@ const CharacterStudy = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* Genealogy Tree */}
+        <GenealogyTree
+          genealogy={genealogy}
+          characterName={selectedCharacter.name}
+          language={language}
+          loading={loading}
+        />
 
         {/* Key Verses Card */}
         <Card>
