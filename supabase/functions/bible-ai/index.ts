@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { type, text, reference, language, characterName, searchTerms } = await req.json();
+    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -40,8 +40,17 @@ serve(async (req) => {
         ? `Liste tópicos de estudo aprofundado sobre ${characterName}.`
         : `List deep study topics about ${characterName}.`;
 
-      // Fetch biography, topics, and verses in parallel
-      const [bioResponse, topicsResponse, versesAiResponse] = await Promise.all([
+      // Generate genealogy data
+      const genealogySystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista em genealogias. Extraia a árvore genealógica de ${characterName} da Bíblia. Retorne APENAS um objeto JSON com estas categorias: "parents" (pais), "spouse" (cônjuge/esposas), "children" (filhos), "siblings" (irmãos), "ancestors" (ancestrais notáveis além dos pais), "descendants" (descendentes notáveis além dos filhos). Cada pessoa deve ter: "name" (nome), "relationship" (relação específica como "Pai", "Mãe", "Esposa", etc.), "description" (breve descrição de 1 frase), "isInBible" (boolean se é mencionado na Bíblia).`
+        : `You are a Bible scholar expert in genealogies. Extract the family tree of ${characterName} from the Bible. Return ONLY a JSON object with these categories: "parents", "spouse" (wives/husbands), "children", "siblings", "ancestors" (notable ancestors beyond parents), "descendants" (notable descendants beyond children). Each person should have: "name", "relationship" (specific like "Father", "Mother", "Wife", etc.), "description" (brief 1 sentence), "isInBible" (boolean if mentioned in Bible).`;
+      
+      const genealogyUserPrompt = language === "pt"
+        ? `Extraia a árvore genealógica completa de ${characterName} da Bíblia.`
+        : `Extract the complete family tree of ${characterName} from the Bible.`;
+
+      // Fetch biography, topics, genealogy, and verses in parallel
+      const [bioResponse, topicsResponse, genealogyResponse, versesAiResponse] = await Promise.all([
         fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -67,6 +76,20 @@ serve(async (req) => {
             messages: [
               { role: "system", content: topicsSystemPrompt },
               { role: "user", content: topicsUserPrompt },
+            ],
+          }),
+        }),
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: genealogySystemPrompt },
+              { role: "user", content: genealogyUserPrompt },
             ],
           }),
         }),
@@ -113,6 +136,21 @@ serve(async (req) => {
         }
       } else {
         console.error("Topics response error:", topicsResponse.status);
+      }
+
+      // Process genealogy
+      let genealogy = { parents: [], spouse: [], children: [], siblings: [], ancestors: [], descendants: [] };
+      if (genealogyResponse.ok) {
+        const genealogyData = await genealogyResponse.json();
+        const genealogyContent = genealogyData.choices?.[0]?.message?.content || "{}";
+        try {
+          const cleanGenealogy = genealogyContent.replace(/```json\n?|\n?```/g, '').trim();
+          genealogy = JSON.parse(cleanGenealogy);
+        } catch (e) {
+          console.error("Failed to parse genealogy:", e, genealogyContent);
+        }
+      } else {
+        console.error("Genealogy response error:", genealogyResponse.status);
       }
 
       // Process verses
@@ -166,16 +204,15 @@ serve(async (req) => {
         }
       }
 
-      console.log(`Fetched ${verses.length} verses, ${topics.length} topics and biography for ${characterName}`);
+      console.log(`Fetched ${verses.length} verses, ${topics.length} topics, genealogy and biography for ${characterName}`);
 
-      return new Response(JSON.stringify({ verses, biography, topics }), {
+      return new Response(JSON.stringify({ verses, biography, topics, genealogy }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     // Handle deep study request for a specific topic
     if (type === "deep-study") {
-      const { topicTitle, topicSummary } = await req.json().catch(() => ({}));
       console.log(`Deep study request for topic: ${topicTitle} about ${characterName}`);
 
       const deepSystemPrompt = language === "pt"
@@ -210,6 +247,46 @@ serve(async (req) => {
       const content = deepData.choices?.[0]?.message?.content || "";
 
       return new Response(JSON.stringify({ content }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle family member story request
+    if (type === "family-member-story") {
+      console.log(`Family member story request for: ${memberName} (${relationship} of ${mainCharacter})`);
+
+      const storySystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista. Forneça uma história detalhada sobre ${memberName}, que foi ${relationship} de ${mainCharacter} na Bíblia. Inclua: quem foi esta pessoa, seu papel na história bíblica, sua relação com ${mainCharacter}, eventos importantes em sua vida, e seu significado espiritual. Use 3-4 parágrafos.`
+        : `You are an expert Bible scholar. Provide a detailed story about ${memberName}, who was the ${relationship} of ${mainCharacter} in the Bible. Include: who this person was, their role in biblical history, their relationship with ${mainCharacter}, important events in their life, and their spiritual significance. Use 3-4 paragraphs.`;
+      
+      const storyUserPrompt = language === "pt"
+        ? `Conte a história de ${memberName}, ${relationship} de ${mainCharacter} na Bíblia.`
+        : `Tell the story of ${memberName}, ${relationship} of ${mainCharacter} in the Bible.`;
+
+      const storyResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: storySystemPrompt },
+            { role: "user", content: storyUserPrompt },
+          ],
+        }),
+      });
+
+      if (!storyResponse.ok) {
+        console.error("Family story response error:", storyResponse.status);
+        throw new Error("Failed to get family member story");
+      }
+
+      const storyData = await storyResponse.json();
+      const story = storyData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ story }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
