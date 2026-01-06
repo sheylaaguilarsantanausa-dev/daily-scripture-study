@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter } = await req.json();
+    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -287,6 +287,126 @@ serve(async (req) => {
       const story = storyData.choices?.[0]?.message?.content || "";
 
       return new Response(JSON.stringify({ story }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle apocryphal content request
+    if (type === "apocryphal-content") {
+      console.log(`Apocryphal content request for: ${bookName}`);
+
+      const contentSystemPrompt = language === "pt"
+        ? `Você é um estudioso especialista em textos apócrifos e literatura judaico-cristã antiga. Forneça um resumo detalhado do conteúdo do livro apócrifo "${bookName}". Inclua: a narrativa principal ou temas, personagens principais, ensinamentos importantes, e contexto histórico. Use 5-7 parágrafos bem estruturados.`
+        : `You are an expert scholar of apocryphal texts and ancient Judeo-Christian literature. Provide a detailed summary of the content of the apocryphal book "${bookName}". Include: the main narrative or themes, key characters, important teachings, and historical context. Use 5-7 well-structured paragraphs.`;
+      
+      const contentUserPrompt = language === "pt"
+        ? `Descreva o conteúdo completo do livro apócrifo "${bookName}".`
+        : `Describe the complete content of the apocryphal book "${bookName}".`;
+
+      const contentResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: contentSystemPrompt },
+            { role: "user", content: contentUserPrompt },
+          ],
+        }),
+      });
+
+      if (!contentResponse.ok) {
+        console.error("Apocryphal content response error:", contentResponse.status);
+        throw new Error("Failed to get apocryphal content");
+      }
+
+      const contentData = await contentResponse.json();
+      const content = contentData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ content }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle apocryphal summary request
+    if (type === "apocryphal-summary") {
+      console.log(`Apocryphal summary request for: ${bookName}`);
+
+      const summarySystemPrompt = language === "pt"
+        ? `Você é um estudioso especialista em textos apócrifos. Forneça um resumo conciso (2-3 parágrafos) do livro apócrifo "${bookName}", destacando sua importância e principais ensinamentos.`
+        : `You are an expert scholar of apocryphal texts. Provide a concise summary (2-3 paragraphs) of the apocryphal book "${bookName}", highlighting its significance and main teachings.`;
+      
+      const summaryUserPrompt = language === "pt"
+        ? `Resuma o livro apócrifo "${bookName}".`
+        : `Summarize the apocryphal book "${bookName}".`;
+
+      const summaryResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: summarySystemPrompt },
+            { role: "user", content: summaryUserPrompt },
+          ],
+        }),
+      });
+
+      if (!summaryResponse.ok) {
+        console.error("Apocryphal summary response error:", summaryResponse.status);
+        throw new Error("Failed to get apocryphal summary");
+      }
+
+      const summaryData = await summaryResponse.json();
+      const summary = summaryData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ summary }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle apocryphal character info request
+    if (type === "apocryphal-character") {
+      console.log(`Apocryphal character info request for: ${characterName}`);
+
+      const apocryphalSystemPrompt = language === "pt"
+        ? `Você é um estudioso especialista em textos apócrifos e literatura judaico-cristã antiga. Pesquise o que os livros apócrifos (incluindo evangelhos gnósticos, textos de Nag Hammadi, Enoque, Jubileus, e outros textos antigos) dizem sobre ${characterName}. Se não houver menções significativas, explique isso. Forneça 2-3 parágrafos com informações específicas e referências aos textos.`
+        : `You are an expert scholar of apocryphal texts and ancient Judeo-Christian literature. Research what the apocryphal books (including gnostic gospels, Nag Hammadi texts, Enoch, Jubilees, and other ancient texts) say about ${characterName}. If there are no significant mentions, explain that. Provide 2-3 paragraphs with specific information and references to the texts.`;
+      
+      const apocryphalUserPrompt = language === "pt"
+        ? `O que os livros apócrifos dizem sobre ${characterName}?`
+        : `What do the apocryphal books say about ${characterName}?`;
+
+      const apocryphalResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: apocryphalSystemPrompt },
+            { role: "user", content: apocryphalUserPrompt },
+          ],
+        }),
+      });
+
+      if (!apocryphalResponse.ok) {
+        console.error("Apocryphal character response error:", apocryphalResponse.status);
+        throw new Error("Failed to get apocryphal character info");
+      }
+
+      const apocryphalData = await apocryphalResponse.json();
+      const apocryphalInfo = apocryphalData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ apocryphalInfo }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

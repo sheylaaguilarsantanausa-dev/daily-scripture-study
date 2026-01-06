@@ -42,6 +42,8 @@ export const useCharacterStudy = () => {
   const [genealogy, setGenealogy] = useState<GenealogyData>({
     parents: [], spouse: [], children: [], siblings: [], ancestors: [], descendants: []
   });
+  const [apocryphalInfo, setApocryphalInfo] = useState<string>('');
+  const [apocryphalLoading, setApocryphalLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +54,7 @@ export const useCharacterStudy = () => {
     setBiography('');
     setTopics([]);
     setGenealogy({ parents: [], spouse: [], children: [], siblings: [], ancestors: [], descendants: [] });
+    setApocryphalInfo('');
 
     try {
       // Use the AI edge function to get character verses and biography
@@ -84,7 +87,29 @@ export const useCharacterStudy = () => {
         ? 'Failed to load character study. Please try again.' 
         : 'Falha ao carregar estudo do personagem. Tente novamente.');
     } finally {
-      setLoading(false);
+    setLoading(false);
+    }
+  }, [language]);
+
+  const fetchApocryphalInfo = useCallback(async (characterName: string) => {
+    setApocryphalLoading(true);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+        body: {
+          type: 'apocryphal-character',
+          characterName,
+          language
+        }
+      });
+
+      if (fnError) throw fnError;
+      if (data?.apocryphalInfo) {
+        setApocryphalInfo(data.apocryphalInfo);
+      }
+    } catch (err) {
+      console.error('Error fetching apocryphal info:', err);
+    } finally {
+      setApocryphalLoading(false);
     }
   }, [language]);
 
@@ -93,9 +118,12 @@ export const useCharacterStudy = () => {
     biography,
     topics,
     genealogy,
+    apocryphalInfo,
+    apocryphalLoading,
     loading,
     error,
     fetchVersesForCharacter,
+    fetchApocryphalInfo,
     characters: bibleCharacters
   };
 };
