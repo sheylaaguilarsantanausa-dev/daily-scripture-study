@@ -9,9 +9,10 @@ import { useProfile } from '@/hooks/useProfile';
 import { useBibleText } from '@/hooks/useBibleText';
 import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
 import { useBibleAI } from '@/hooks/useBibleAI';
+import { useBibleReader } from '@/hooks/useBibleReader';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,6 +27,7 @@ const Reading = () => {
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
+  const { isReading, isPaused, currentVerseIndex, isSupported, readVerses, pause, resume, stop } = useBibleReader({ language });
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -61,6 +63,30 @@ const Reading = () => {
       chapter.verses.map(v => `${v.verse}. ${v.text}`).join(' ')
     ).join('\n\n');
   }, [bibleChapters]);
+
+  // Prepare verses for TTS
+  const allVerses = useMemo(() => {
+    const verses: { text: string; reference: string }[] = [];
+    bibleChapters.forEach(chapter => {
+      chapter.verses.forEach(verse => {
+        verses.push({
+          text: verse.text,
+          reference: `${reading?.book} ${chapter.chapter}:${verse.verse}`
+        });
+      });
+    });
+    return verses;
+  }, [bibleChapters, reading]);
+
+  const handleReadAloud = () => {
+    if (allVerses.length > 0) {
+      readVerses(allVerses);
+      toast({
+        title: language === 'en' ? 'Reading started' : 'Leitura iniciada',
+        description: language === 'en' ? 'The app will read the Bible text aloud' : 'O app vai ler o texto bíblico em voz alta'
+      });
+    }
+  };
 
   const handleSaveNote = async () => {
     setIsSaving(true);
@@ -161,7 +187,61 @@ const Reading = () => {
                   <Sparkles className="h-4 w-4 mr-2" />
                   {language === 'en' ? 'Generate Summary' : 'Gerar Resumo'}
                 </Button>
+
+                {/* Text-to-Speech Controls */}
+                {isSupported && (
+                  <>
+                    {!isReading ? (
+                      <Button 
+                        variant="outline" 
+                        onClick={handleReadAloud}
+                        disabled={allVerses.length === 0}
+                      >
+                        <Volume2 className="h-4 w-4 mr-2" />
+                        {language === 'en' ? 'Read Aloud' : 'Ler em Voz Alta'}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button 
+                          variant="outline" 
+                          onClick={isPaused ? resume : pause}
+                        >
+                          {isPaused ? (
+                            <Play className="h-4 w-4 mr-2" />
+                          ) : (
+                            <Pause className="h-4 w-4 mr-2" />
+                          )}
+                          {isPaused 
+                            ? (language === 'en' ? 'Resume' : 'Continuar')
+                            : (language === 'en' ? 'Pause' : 'Pausar')
+                          }
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          onClick={stop}
+                        >
+                          <Square className="h-4 w-4 mr-2" />
+                          {language === 'en' ? 'Stop' : 'Parar'}
+                        </Button>
+                      </>
+                    )}
+                  </>
+                )}
               </div>
+
+              {/* Reading Progress Indicator */}
+              {isReading && (
+                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-sm flex items-center gap-2">
+                    <Volume2 className="h-4 w-4 text-blue-600 dark:text-blue-400 animate-pulse" />
+                    <span className="text-blue-700 dark:text-blue-300">
+                      {language === 'en' 
+                        ? `Reading verse ${currentVerseIndex + 1} of ${allVerses.length}...` 
+                        : `Lendo versículo ${currentVerseIndex + 1} de ${allVerses.length}...`}
+                    </span>
+                  </p>
+                </div>
+              )}
 
               {/* Summary Display */}
               {summary && (

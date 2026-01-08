@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCategory } from '@/data/bibleCharacters';
 import { apocryphalBooks, categoryNames } from '@/data/apocryphalBooks';
 import ApocryphalCard from './ApocryphalCard';
+import ApocryphalSearch from './ApocryphalSearch';
 
 const AdditionalStudies = () => {
   const navigate = useNavigate();
@@ -35,6 +36,9 @@ const AdditionalStudies = () => {
 
   return (
     <div className="space-y-6">
+      {/* Apocryphal Search */}
+      <ApocryphalSearch language={language} />
+
       {/* Character Study Section */}
       <Card>
         <CardHeader>
