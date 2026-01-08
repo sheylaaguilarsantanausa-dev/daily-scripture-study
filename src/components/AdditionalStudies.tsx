@@ -10,6 +10,7 @@ import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCate
 import { apocryphalBooks, categoryNames } from '@/data/apocryphalBooks';
 import ApocryphalCard from './ApocryphalCard';
 import ApocryphalSearch from './ApocryphalSearch';
+import BibleStories from './BibleStories';
 
 const AdditionalStudies = () => {
   const navigate = useNavigate();
@@ -36,6 +37,9 @@ const AdditionalStudies = () => {
 
   return (
     <div className="space-y-6">
+      {/* Bible Stories */}
+      <BibleStories language={language} />
+
       {/* Apocryphal Search */}
       <ApocryphalSearch language={language} />
 

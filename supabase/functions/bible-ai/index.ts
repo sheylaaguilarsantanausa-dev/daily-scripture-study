@@ -373,17 +373,16 @@ serve(async (req) => {
 
     // Handle apocryphal search request
     if (type === "apocryphal-search") {
-      const { searchQuery } = await req.json().catch(() => ({}));
-      console.log(`Apocryphal search request for: ${searchQuery || text}`);
-      const query = searchQuery || text;
+      const searchQuery = searchTerms || text || "";
+      console.log(`Apocryphal search request for: ${searchQuery}`);
 
       const searchSystemPrompt = language === "pt"
-        ? `Você é um estudioso especialista em textos apócrifos e literatura judaico-cristã antiga. Pesquise o termo "${query}" em todos os livros apócrifos conhecidos (incluindo: Tobias, Judite, Sabedoria de Salomão, Eclesiástico, Baruc, 1 e 2 Macabeus, 1 Enoque, Jubileus, Evangelho de Tomé, Evangelho de Maria, Evangelho de Judas, Evangelho de Pedro, Evangelho de Filipe, Evangelho da Infância de Tomé, Proto-Evangelho de Tiago, e outros textos de Nag Hammadi). Retorne APENAS um array JSON com objetos contendo: "bookId" (id do livro em snake-case), "bookName" (nome do livro em português), "excerpt" (trecho relevante de 2-3 frases mostrando o contexto), "relevance" (breve explicação de 1 frase sobre a relevância). Máximo 8 resultados ordenados por relevância.`
-        : `You are an expert scholar of apocryphal texts and ancient Judeo-Christian literature. Search for the term "${query}" across all known apocryphal books (including: Tobit, Judith, Wisdom of Solomon, Sirach, Baruch, 1 and 2 Maccabees, 1 Enoch, Jubilees, Gospel of Thomas, Gospel of Mary, Gospel of Judas, Gospel of Peter, Gospel of Philip, Infancy Gospel of Thomas, Protevangelium of James, and other Nag Hammadi texts). Return ONLY a JSON array with objects containing: "bookId" (book id in snake-case), "bookName" (book name), "excerpt" (relevant excerpt of 2-3 sentences showing context), "relevance" (brief 1 sentence explanation of relevance). Maximum 8 results ordered by relevance.`;
+        ? `Você é um estudioso especialista em textos apócrifos e literatura judaico-cristã antiga. Pesquise o termo "${searchQuery}" em todos os livros apócrifos conhecidos (incluindo: Tobias, Judite, Sabedoria de Salomão, Eclesiástico, Baruc, 1 e 2 Macabeus, 1 Enoque, Jubileus, Evangelho de Tomé, Evangelho de Maria, Evangelho de Judas, Evangelho de Pedro, Evangelho de Filipe, Evangelho da Infância de Tomé, Proto-Evangelho de Tiago, e outros textos de Nag Hammadi). Retorne APENAS um array JSON com objetos contendo: "bookId" (id do livro em snake-case), "bookName" (nome do livro em português), "excerpt" (trecho relevante de 2-3 frases mostrando o contexto), "relevance" (breve explicação de 1 frase sobre a relevância). Máximo 8 resultados ordenados por relevância.`
+        : `You are an expert scholar of apocryphal texts and ancient Judeo-Christian literature. Search for the term "${searchQuery}" across all known apocryphal books (including: Tobit, Judith, Wisdom of Solomon, Sirach, Baruch, 1 and 2 Maccabees, 1 Enoch, Jubilees, Gospel of Thomas, Gospel of Mary, Gospel of Judas, Gospel of Peter, Gospel of Philip, Infancy Gospel of Thomas, Protevangelium of James, and other Nag Hammadi texts). Return ONLY a JSON array with objects containing: "bookId" (book id in snake-case), "bookName" (book name), "excerpt" (relevant excerpt of 2-3 sentences showing context), "relevance" (brief 1 sentence explanation of relevance). Maximum 8 results ordered by relevance.`;
       
       const searchUserPrompt = language === "pt"
-        ? `Pesquise "${query}" nos textos apócrifos.`
-        : `Search for "${query}" in apocryphal texts.`;
+        ? `Pesquise "${searchQuery}" nos textos apócrifos.`
+        : `Search for "${searchQuery}" in apocryphal texts.`;
 
       const searchResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -458,6 +457,47 @@ serve(async (req) => {
       const apocryphalInfo = apocryphalData.choices?.[0]?.message?.content || "";
 
       return new Response(JSON.stringify({ apocryphalInfo }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle Bible story request
+    if (type === "bible-story") {
+      const storyId = searchTerms || text || "";
+      console.log(`Bible story request for: ${storyId}`);
+
+      const storySystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico e contador de histórias. Conte a história bíblica "${storyId}" de forma envolvente e detalhada. Inclua: o contexto histórico, os personagens principais, os eventos principais, as lições espirituais e a aplicação prática. Use 5-7 parágrafos bem estruturados. Inclua referências bíblicas específicas.`
+        : `You are a Bible scholar and storyteller. Tell the biblical story "${storyId}" in an engaging and detailed way. Include: historical context, main characters, key events, spiritual lessons, and practical application. Use 5-7 well-structured paragraphs. Include specific Bible references.`;
+      
+      const storyUserPrompt = language === "pt"
+        ? `Conte a história bíblica: "${storyId}"`
+        : `Tell the biblical story: "${storyId}"`;
+
+      const storyResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: storySystemPrompt },
+            { role: "user", content: storyUserPrompt },
+          ],
+        }),
+      });
+
+      if (!storyResponse.ok) {
+        console.error("Bible story response error:", storyResponse.status);
+        throw new Error("Failed to get Bible story");
+      }
+
+      const storyData = await storyResponse.json();
+      const story = storyData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ story }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

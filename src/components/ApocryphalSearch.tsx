@@ -3,8 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Loader2, BookOpen, Sparkles } from 'lucide-react';
+import { Search, Loader2, BookOpen, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 interface SearchResult {
   bookId: string;
@@ -22,18 +23,33 @@ const ApocryphalSearch = ({ language }: ApocryphalSearchProps) => {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [readingIndex, setReadingIndex] = useState<number | null>(null);
+  const { isSpeaking, isSupported, speak, stop } = useTextToSpeech({ language });
+
+  const handleReadExcerpt = (excerpt: string, index: number) => {
+    if (isSpeaking && readingIndex === index) {
+      stop();
+      setReadingIndex(null);
+    } else {
+      stop();
+      setReadingIndex(index);
+      speak(excerpt);
+    }
+  };
 
   const handleSearch = async () => {
     if (!query.trim()) return;
     
     setLoading(true);
     setSearched(true);
+    stop();
+    setReadingIndex(null);
     
     try {
       const { data, error } = await supabase.functions.invoke('bible-ai', {
         body: {
           type: 'apocryphal-search',
-          searchQuery: query,
+          searchTerms: query,
           language
         }
       });
@@ -111,6 +127,20 @@ const ApocryphalSearch = ({ language }: ApocryphalSearchProps) => {
                               {result.relevance}
                             </span>
                           </div>
+                          {isSupported && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleReadExcerpt(result.excerpt, idx)}
+                              className="h-7 w-7 p-0"
+                            >
+                              {isSpeaking && readingIndex === idx ? (
+                                <VolumeX className="h-4 w-4" />
+                              ) : (
+                                <Volume2 className="h-4 w-4" />
+                              )}
+                            </Button>
+                          )}
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed">
                           {result.excerpt}
