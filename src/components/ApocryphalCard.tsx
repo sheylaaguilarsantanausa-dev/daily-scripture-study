@@ -3,9 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { BookOpen, Calendar, Globe, Loader2, Sparkles } from 'lucide-react';
+import { BookOpen, Calendar, Globe, Loader2, Sparkles, Volume2, VolumeX, Pause, Play } from 'lucide-react';
 import { ApocryphalBook } from '@/data/apocryphalBooks';
 import { supabase } from '@/integrations/supabase/client';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 interface ApocryphalCardProps {
   book: ApocryphalBook;
@@ -18,6 +19,20 @@ const ApocryphalCard = ({ book, language }: ApocryphalCardProps) => {
   const [summary, setSummary] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const { isSpeaking, isPaused, isSupported, speak, pause, resume, stop } = useTextToSpeech({ language });
+
+  const handleReadAloud = () => {
+    const textToRead = content || summary;
+    if (!textToRead) return;
+    
+    if (isSpeaking && !isPaused) {
+      pause();
+    } else if (isSpeaking && isPaused) {
+      resume();
+    } else {
+      speak(textToRead);
+    }
+  };
 
   const handleRead = async () => {
     setIsOpen(true);
@@ -124,6 +139,43 @@ const ApocryphalCard = ({ book, language }: ApocryphalCardProps) => {
               )}
               {language === 'en' ? 'Summarize' : 'Resumir'}
             </Button>
+            
+            {isSupported && (content || summary) && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReadAloud}
+                >
+                  {isSpeaking && !isPaused ? (
+                    <>
+                      <Pause className="h-4 w-4 mr-1" />
+                      {language === 'en' ? 'Pause' : 'Pausar'}
+                    </>
+                  ) : isSpeaking && isPaused ? (
+                    <>
+                      <Play className="h-4 w-4 mr-1" />
+                      {language === 'en' ? 'Resume' : 'Continuar'}
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4 mr-1" />
+                      {language === 'en' ? 'Read Aloud' : 'Ler em Voz Alta'}
+                    </>
+                  )}
+                </Button>
+                {isSpeaking && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={stop}
+                  >
+                    <VolumeX className="h-4 w-4 mr-1" />
+                    {language === 'en' ? 'Stop' : 'Parar'}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
 
           {summary && (
