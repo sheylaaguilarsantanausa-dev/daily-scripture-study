@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Search, Loader2, BookOpen, Sparkles } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface SearchResult {
+  bookId: string;
+  bookName: string;
+  excerpt: string;
+  relevance: string;
+}
+
+interface ApocryphalSearchProps {
+  language: 'en' | 'pt';
+}
+
+const ApocryphalSearch = ({ language }: ApocryphalSearchProps) => {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+
+  const handleSearch = async () => {
+    if (!query.trim()) return;
+    
+    setLoading(true);
+    setSearched(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('bible-ai', {
+        body: {
+          type: 'apocryphal-search',
+          searchQuery: query,
+          language
+        }
+      });
+      
+      if (error) throw error;
+      setResults(data?.results || []);
+    } catch (err) {
+      console.error('Error searching apocryphal texts:', err);
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Search className="h-5 w-5" />
+          {language === 'en' ? 'Search Apocryphal Texts' : 'Pesquisar Textos Apócrifos'}
+        </CardTitle>
+        <CardDescription>
+          {language === 'en' 
+            ? 'Find specific topics, characters, or themes across all apocryphal texts'
+            : 'Encontre tópicos, personagens ou temas específicos em todos os textos apócrifos'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex gap-2">
+          <Input
+            placeholder={language === 'en' 
+              ? 'Search for angels, wisdom, prophecies...' 
+              : 'Pesquisar anjos, sabedoria, profecias...'}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyPress={handleKeyPress}
+            className="flex-1"
+          />
+          <Button onClick={handleSearch} disabled={loading || !query.trim()}>
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+
+        {searched && (
+          <div className="space-y-3">
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Searching...' : 'Pesquisando...'}
+                </span>
+              </div>
+            ) : results.length > 0 ? (
+              <ScrollArea className="h-[300px]">
+                <div className="space-y-3 pr-4">
+                  {results.map((result, idx) => (
+                    <Card key={idx} className="bg-muted/50">
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-2 mb-2">
+                          <BookOpen className="h-4 w-4 text-primary mt-0.5" />
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-sm">{result.bookName}</h4>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Sparkles className="h-3 w-3" />
+                              {result.relevance}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {result.excerpt}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </ScrollArea>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <p>
+                  {language === 'en' 
+                    ? 'No results found. Try different keywords.' 
+                    : 'Nenhum resultado encontrado. Tente outras palavras-chave.'}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default ApocryphalSearch;

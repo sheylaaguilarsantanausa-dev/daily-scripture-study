@@ -371,6 +371,57 @@ serve(async (req) => {
       });
     }
 
+    // Handle apocryphal search request
+    if (type === "apocryphal-search") {
+      const { searchQuery } = await req.json().catch(() => ({}));
+      console.log(`Apocryphal search request for: ${searchQuery || text}`);
+      const query = searchQuery || text;
+
+      const searchSystemPrompt = language === "pt"
+        ? `Você é um estudioso especialista em textos apócrifos e literatura judaico-cristã antiga. Pesquise o termo "${query}" em todos os livros apócrifos conhecidos (incluindo: Tobias, Judite, Sabedoria de Salomão, Eclesiástico, Baruc, 1 e 2 Macabeus, 1 Enoque, Jubileus, Evangelho de Tomé, Evangelho de Maria, Evangelho de Judas, Evangelho de Pedro, Evangelho de Filipe, Evangelho da Infância de Tomé, Proto-Evangelho de Tiago, e outros textos de Nag Hammadi). Retorne APENAS um array JSON com objetos contendo: "bookId" (id do livro em snake-case), "bookName" (nome do livro em português), "excerpt" (trecho relevante de 2-3 frases mostrando o contexto), "relevance" (breve explicação de 1 frase sobre a relevância). Máximo 8 resultados ordenados por relevância.`
+        : `You are an expert scholar of apocryphal texts and ancient Judeo-Christian literature. Search for the term "${query}" across all known apocryphal books (including: Tobit, Judith, Wisdom of Solomon, Sirach, Baruch, 1 and 2 Maccabees, 1 Enoch, Jubilees, Gospel of Thomas, Gospel of Mary, Gospel of Judas, Gospel of Peter, Gospel of Philip, Infancy Gospel of Thomas, Protevangelium of James, and other Nag Hammadi texts). Return ONLY a JSON array with objects containing: "bookId" (book id in snake-case), "bookName" (book name), "excerpt" (relevant excerpt of 2-3 sentences showing context), "relevance" (brief 1 sentence explanation of relevance). Maximum 8 results ordered by relevance.`;
+      
+      const searchUserPrompt = language === "pt"
+        ? `Pesquise "${query}" nos textos apócrifos.`
+        : `Search for "${query}" in apocryphal texts.`;
+
+      const searchResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: searchSystemPrompt },
+            { role: "user", content: searchUserPrompt },
+          ],
+        }),
+      });
+
+      if (!searchResponse.ok) {
+        console.error("Apocryphal search response error:", searchResponse.status);
+        throw new Error("Failed to search apocryphal texts");
+      }
+
+      const searchData = await searchResponse.json();
+      const searchContent = searchData.choices?.[0]?.message?.content || "[]";
+      
+      let results = [];
+      try {
+        const cleanContent = searchContent.replace(/```json\n?|\n?```/g, '').trim();
+        results = JSON.parse(cleanContent);
+      } catch (e) {
+        console.error("Failed to parse search results:", e, searchContent);
+        results = [];
+      }
+
+      return new Response(JSON.stringify({ results }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Handle apocryphal character info request
     if (type === "apocryphal-character") {
       console.log(`Apocryphal character info request for: ${characterName}`);
