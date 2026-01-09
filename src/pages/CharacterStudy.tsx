@@ -9,7 +9,7 @@ import { ArrowLeft, Loader2, Heart, User, BookOpen, Sparkles, ScrollText } from 
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import CharacterTopicCard from '@/components/CharacterTopicCard';
-import GenealogyTree from '@/components/GenealogyTree';
+import FamilyTreeDiagram from '@/components/FamilyTreeDiagram';
 
 const CharacterStudy = () => {
   const navigate = useNavigate();
@@ -159,7 +159,7 @@ const CharacterStudy = () => {
         )}
 
         {/* Genealogy Tree */}
-        <GenealogyTree
+        <FamilyTreeDiagram
           genealogy={genealogy}
           characterName={selectedCharacter.name}
           language={language}

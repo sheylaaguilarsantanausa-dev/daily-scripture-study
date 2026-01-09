@@ -461,6 +461,109 @@ serve(async (req) => {
       });
     }
 
+    // Handle Bible search request
+    if (type === "bible-search") {
+      const searchQuery = searchTerms || text || "";
+      console.log(`Bible search request for: ${searchQuery}`);
+
+      const searchSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico especialista. Pesquise "${searchQuery}" na Bíblia e encontre os 10 versículos mais relevantes. Para cada versículo, forneça: "book" (nome do livro em inglês), "chapter" (número do capítulo), "verse" (número do versículo), "context" (breve descrição do contexto em 1 frase). Retorne APENAS um array JSON sem explicação.`
+        : `You are an expert Bible scholar. Search for "${searchQuery}" in the Bible and find the 10 most relevant verses. For each verse, provide: "book" (book name), "chapter" (chapter number), "verse" (verse number), "context" (brief context description in 1 sentence). Return ONLY a JSON array with no explanation.`;
+      
+      const summarySystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico. Forneça um resumo de 2-3 frases sobre o que a Bíblia diz sobre "${searchQuery}".`
+        : `You are a Bible scholar. Provide a 2-3 sentence summary about what the Bible says about "${searchQuery}".`;
+
+      const [versesResponse, summaryResponse] = await Promise.all([
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: searchSystemPrompt },
+              { role: "user", content: language === "pt" ? `Pesquise "${searchQuery}" na Bíblia.` : `Search for "${searchQuery}" in the Bible.` },
+            ],
+          }),
+        }),
+        fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: summarySystemPrompt },
+              { role: "user", content: language === "pt" ? `O que a Bíblia diz sobre "${searchQuery}"?` : `What does the Bible say about "${searchQuery}"?` },
+            ],
+          }),
+        }),
+      ]);
+
+      if (!versesResponse.ok) {
+        console.error("Bible search verses error:", versesResponse.status);
+        throw new Error("Failed to search Bible verses");
+      }
+
+      const versesData = await versesResponse.json();
+      const versesContent = versesData.choices?.[0]?.message?.content || "[]";
+      
+      let verseRefs = [];
+      try {
+        const cleanContent = versesContent.replace(/```json\n?|\n?```/g, '').trim();
+        verseRefs = JSON.parse(cleanContent);
+      } catch (e) {
+        console.error("Failed to parse verse refs:", e, versesContent);
+        verseRefs = [];
+      }
+
+      // Fetch actual verse text
+      const verses = [];
+      const bibleApiBase = "https://bible-api.com";
+      
+      for (const ref of verseRefs.slice(0, 10)) {
+        try {
+          const verseRef = `${ref.book} ${ref.chapter}:${ref.verse}`;
+          const translation = language === "pt" ? "?translation=almeida" : "";
+          const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+          
+          const verseResponse = await fetch(apiUrl);
+          if (verseResponse.ok) {
+            const verseData = await verseResponse.json();
+            if (verseData.text) {
+              verses.push({
+                book: ref.book,
+                chapter: ref.chapter,
+                verse: ref.verse,
+                text: verseData.text.trim(),
+                reference: verseRef,
+                context: ref.context || ""
+              });
+            }
+          }
+        } catch (e) {
+          console.error(`Failed to fetch verse:`, e);
+        }
+      }
+
+      let summary = "";
+      if (summaryResponse.ok) {
+        const summaryData = await summaryResponse.json();
+        summary = summaryData.choices?.[0]?.message?.content || "";
+      }
+
+      console.log(`Bible search found ${verses.length} verses for "${searchQuery}"`);
+
+      return new Response(JSON.stringify({ verses, summary }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Handle Bible story request
     if (type === "bible-story") {
       const storyId = searchTerms || text || "";

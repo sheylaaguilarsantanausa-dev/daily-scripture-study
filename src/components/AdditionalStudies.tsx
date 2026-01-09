@@ -11,6 +11,7 @@ import { apocryphalBooks, categoryNames } from '@/data/apocryphalBooks';
 import ApocryphalCard from './ApocryphalCard';
 import ApocryphalSearch from './ApocryphalSearch';
 import BibleStories from './BibleStories';
+import BibleSearch from './BibleSearch';
 
 const AdditionalStudies = () => {
   const navigate = useNavigate();
@@ -37,6 +38,9 @@ const AdditionalStudies = () => {
 
   return (
     <div className="space-y-6">
+      {/* Bible Search */}
+      <BibleSearch language={language} />
+
       {/* Bible Stories */}
       <BibleStories language={language} />
 
