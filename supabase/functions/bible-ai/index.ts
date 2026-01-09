@@ -471,8 +471,8 @@ serve(async (req) => {
         : `You are an expert Bible scholar. Search for "${searchQuery}" in the Bible and find the 10 most relevant verses. For each verse, provide: "book" (book name), "chapter" (chapter number), "verse" (verse number), "context" (brief context description in 1 sentence). Return ONLY a JSON array with no explanation.`;
       
       const summarySystemPrompt = language === "pt"
-        ? `Você é um estudioso bíblico. Forneça um resumo de 2-3 frases sobre o que a Bíblia diz sobre "${searchQuery}".`
-        : `You are a Bible scholar. Provide a 2-3 sentence summary about what the Bible says about "${searchQuery}".`;
+        ? `Você é um estudioso bíblico. Forneça um resumo detalhado (3-4 parágrafos) sobre "${searchQuery}" na Bíblia. Inclua: 1) O contexto histórico e o que estava acontecendo na época, 2) Os eventos ou situações que levaram a este tema/momento, 3) O significado espiritual e as lições, 4) Como isso se conecta com o plano geral de Deus. Seja específico com referências bíblicas.`
+        : `You are a Bible scholar. Provide a detailed summary (3-4 paragraphs) about "${searchQuery}" in the Bible. Include: 1) The historical context and what was happening at the time, 2) The events or situations that led to this theme/moment, 3) The spiritual significance and lessons, 4) How this connects to God's overall plan. Be specific with Bible references.`;
 
       const [versesResponse, summaryResponse] = await Promise.all([
         fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -562,6 +562,54 @@ serve(async (req) => {
       return new Response(JSON.stringify({ verses, summary }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Handle verse passage request (load surrounding verses)
+    if (type === "verse-passage") {
+      const { book, chapter, verseStart, verseEnd } = JSON.parse(text || "{}");
+      console.log(`Verse passage request for: ${book} ${chapter}:${verseStart}-${verseEnd}`);
+
+      const bibleApiBase = "https://bible-api.com";
+      const translation = language === "pt" ? "?translation=almeida" : "";
+      
+      // Fetch surrounding verses (5 before and 5 after, or the requested range)
+      const startVerse = Math.max(1, (verseStart || 1) - 5);
+      const endVerse = (verseEnd || verseStart || 1) + 5;
+      
+      const verseRef = `${book} ${chapter}:${startVerse}-${endVerse}`;
+      const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+      
+      try {
+        const passageResponse = await fetch(apiUrl);
+        if (passageResponse.ok) {
+          const passageData = await passageResponse.json();
+          
+          // Structure the verses for display
+          const verses = passageData.verses?.map((v: any) => ({
+            verse: v.verse,
+            text: v.text?.trim() || "",
+            isHighlighted: v.verse >= (verseStart || 1) && v.verse <= (verseEnd || verseStart || 1)
+          })) || [];
+          
+          return new Response(JSON.stringify({ 
+            verses,
+            reference: `${book} ${chapter}:${startVerse}-${endVerse}`,
+            book,
+            chapter,
+            originalVerse: verseStart
+          }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        } else {
+          throw new Error("Failed to fetch passage");
+        }
+      } catch (e) {
+        console.error("Verse passage error:", e);
+        return new Response(JSON.stringify({ error: "Failed to load passage" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Handle Bible story request
