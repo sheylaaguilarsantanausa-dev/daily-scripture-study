@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Loader2, BookOpen, Volume2, VolumeX, Pause, Play } from 'lucide-react';
+import { Search, Loader2, BookOpen, Volume2, VolumeX, Pause, Play, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
@@ -16,6 +16,20 @@ interface SearchResult {
   context: string;
 }
 
+interface PassageVerse {
+  verse: number;
+  text: string;
+  isHighlighted: boolean;
+}
+
+interface PassageData {
+  verses: PassageVerse[];
+  reference: string;
+  book: string;
+  chapter: number;
+  originalVerse: number;
+}
+
 interface BibleSearchProps {
   language: string;
 }
@@ -26,6 +40,9 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [summary, setSummary] = useState('');
   const [error, setError] = useState('');
+  const [expandedVerse, setExpandedVerse] = useState<string | null>(null);
+  const [passageData, setPassageData] = useState<PassageData | null>(null);
+  const [loadingPassage, setLoadingPassage] = useState(false);
   const { speak, stop, pause, resume, isPaused, isSpeaking } = useTextToSpeech({ language: language as 'en' | 'pt' });
 
   const handleSearch = async () => {
@@ -35,6 +52,8 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     setError('');
     setResults([]);
     setSummary('');
+    setExpandedVerse(null);
+    setPassageData(null);
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
@@ -66,6 +85,44 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     }
   };
 
+  const handleVerseClick = async (result: SearchResult) => {
+    const verseKey = `${result.book}-${result.chapter}-${result.verse}`;
+    
+    if (expandedVerse === verseKey) {
+      setExpandedVerse(null);
+      setPassageData(null);
+      return;
+    }
+
+    setExpandedVerse(verseKey);
+    setLoadingPassage(true);
+
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+        body: {
+          type: 'verse-passage',
+          text: JSON.stringify({
+            book: result.book,
+            chapter: result.chapter,
+            verseStart: result.verse,
+            verseEnd: result.verse
+          }),
+          language
+        }
+      });
+
+      if (fnError) throw fnError;
+      if (data.error) throw new Error(data.error);
+
+      setPassageData(data);
+    } catch (err) {
+      console.error('Failed to load passage:', err);
+      setPassageData(null);
+    } finally {
+      setLoadingPassage(false);
+    }
+  };
+
   const handleReadSummary = () => {
     if (isSpeaking) {
       stop();
@@ -74,11 +131,22 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     }
   };
 
-  const handleReadVerse = (text: string) => {
+  const handleReadVerse = (text: string, e: React.MouseEvent) => {
+    e.stopPropagation();
     if (isSpeaking) {
       stop();
     } else {
       speak(text);
+    }
+  };
+
+  const handleReadPassage = () => {
+    if (!passageData) return;
+    if (isSpeaking) {
+      stop();
+    } else {
+      const fullText = passageData.verses.map(v => `${language === 'pt' ? 'Versículo' : 'Verse'} ${v.verse}: ${v.text}`).join(' ');
+      speak(fullText);
     }
   };
 
@@ -91,8 +159,8 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
         </CardTitle>
         <CardDescription>
           {language === 'en' 
-            ? 'Find verses about any topic, person, or theme in the Bible'
-            : 'Encontre versículos sobre qualquer tema, pessoa ou assunto na Bíblia'}
+            ? 'Find verses about any topic, person, or theme. Click on a verse to read the full context.'
+            : 'Encontre versículos sobre qualquer tema, pessoa ou assunto. Clique em um versículo para ler o contexto completo.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -122,7 +190,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
             <div className="flex items-center justify-between mb-2">
               <h4 className="font-semibold text-sm flex items-center gap-2">
                 <BookOpen className="h-4 w-4" />
-                {language === 'en' ? 'Summary' : 'Resumo'}
+                {language === 'en' ? 'Historical Context & Summary' : 'Contexto Histórico e Resumo'}
               </h4>
               <div className="flex gap-1">
                 {isSpeaking && (
@@ -135,7 +203,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
                 </Button>
               </div>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">{summary}</p>
+            <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">{summary}</div>
           </div>
         )}
 
@@ -144,33 +212,99 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
                 {language === 'en' 
-                  ? `Found ${results.length} verses`
-                  : `${results.length} versículos encontrados`}
+                  ? `Found ${results.length} verses - click to expand and read context`
+                  : `${results.length} versículos encontrados - clique para expandir e ler o contexto`}
               </p>
-              {results.map((result, idx) => (
-                <div 
-                  key={`${result.reference}-${idx}`}
-                  className="p-3 border rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1">
-                      <p className="font-semibold text-sm text-primary">{result.reference}</p>
-                      <p className="text-sm mt-1">{result.text}</p>
-                      {result.context && (
-                        <p className="text-xs text-muted-foreground mt-1 italic">{result.context}</p>
-                      )}
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => handleReadVerse(result.text)}
-                      className="shrink-0"
+              {results.map((result, idx) => {
+                const verseKey = `${result.book}-${result.chapter}-${result.verse}`;
+                const isExpanded = expandedVerse === verseKey;
+                
+                return (
+                  <div 
+                    key={`${result.reference}-${idx}`}
+                    className={`border rounded-lg transition-all ${isExpanded ? 'ring-2 ring-primary' : 'hover:bg-muted/50 cursor-pointer'}`}
+                  >
+                    <div 
+                      className="p-3 flex items-start justify-between gap-2"
+                      onClick={() => handleVerseClick(result)}
                     >
-                      <Volume2 className="h-4 w-4" />
-                    </Button>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-sm text-primary">{result.reference}</p>
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </div>
+                        <p className="text-sm mt-1">{result.text}</p>
+                        {result.context && (
+                          <p className="text-xs text-muted-foreground mt-1 italic">{result.context}</p>
+                        )}
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={(e) => handleReadVerse(result.text, e)}
+                        className="shrink-0"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    
+                    {isExpanded && (
+                      <div className="border-t bg-muted/30 p-4">
+                        {loadingPassage ? (
+                          <div className="flex items-center justify-center py-4">
+                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                            <span className="ml-2 text-sm text-muted-foreground">
+                              {language === 'en' ? 'Loading passage...' : 'Carregando passagem...'}
+                            </span>
+                          </div>
+                        ) : passageData ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                              <h5 className="font-semibold text-sm">
+                                {passageData.reference}
+                              </h5>
+                              <div className="flex gap-1">
+                                <Button variant="ghost" size="sm" onClick={handleReadPassage}>
+                                  <Volume2 className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => {
+                                    setExpandedVerse(null);
+                                    setPassageData(null);
+                                  }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              {passageData.verses.map((v) => (
+                                <p 
+                                  key={v.verse}
+                                  className={`text-sm ${v.isHighlighted ? 'bg-primary/20 p-2 rounded font-medium' : 'text-muted-foreground'}`}
+                                >
+                                  <span className="font-bold text-primary mr-1">{v.verse}</span>
+                                  {v.text}
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground text-center py-4">
+                            {language === 'en' ? 'Failed to load passage' : 'Falha ao carregar passagem'}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </ScrollArea>
         )}
