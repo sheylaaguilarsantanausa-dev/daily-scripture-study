@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName } = await req.json();
+    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName, word } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -461,6 +461,50 @@ serve(async (req) => {
       });
     }
 
+    // Handle synonym lookup request
+    if (type === "synonym-lookup") {
+      console.log(`Synonym lookup for: ${word}`);
+
+      const synonymSystemPrompt = language === "pt"
+        ? `Você é um especialista em linguística e vocabulário. Para a palavra "${word}", forneça: 1) Uma definição breve (1 frase), 2) 5-8 sinônimos relevantes. Retorne APENAS um objeto JSON com "definition" (string) e "synonyms" (array de strings).`
+        : `You are a linguistics and vocabulary expert. For the word "${word}", provide: 1) A brief definition (1 sentence), 2) 5-8 relevant synonyms. Return ONLY a JSON object with "definition" (string) and "synonyms" (array of strings).`;
+
+      const synonymResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: synonymSystemPrompt },
+            { role: "user", content: language === "pt" ? `Defina e forneça sinônimos para: ${word}` : `Define and provide synonyms for: ${word}` },
+          ],
+        }),
+      });
+
+      if (!synonymResponse.ok) {
+        console.error("Synonym lookup error:", synonymResponse.status);
+        throw new Error("Failed to lookup synonyms");
+      }
+
+      const synonymData = await synonymResponse.json();
+      const synonymContent = synonymData.choices?.[0]?.message?.content || "{}";
+
+      let result = { definition: "", synonyms: [] };
+      try {
+        const cleanContent = synonymContent.replace(/```json\n?|\n?```/g, '').trim();
+        result = JSON.parse(cleanContent);
+      } catch (e) {
+        console.error("Failed to parse synonym result:", e);
+      }
+
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Handle Bible search request
     if (type === "bible-search") {
       const searchQuery = searchTerms || text || "";
@@ -728,3 +772,6 @@ serve(async (req) => {
     });
   }
 });
+
+// Helper handler moved inside main serve function - adding synonym lookup type
+// This will be inserted before the default handling

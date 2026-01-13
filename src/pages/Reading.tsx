@@ -9,10 +9,13 @@ import { useProfile } from '@/hooks/useProfile';
 import { useBibleText } from '@/hooks/useBibleText';
 import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
 import { useBibleAI } from '@/hooks/useBibleAI';
-import { useBibleReader } from '@/hooks/useBibleReader';
+import { useBibleReaderEnhanced } from '@/hooks/useBibleReaderEnhanced';
+import { useSynonymLookup } from '@/hooks/useSynonymLookup';
+import { useTextHighlight } from '@/hooks/useTextHighlight';
+import { InteractiveVerse } from '@/components/InteractiveVerse';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -27,7 +30,17 @@ const Reading = () => {
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
-  const { isReading, isPaused, currentVerseIndex, isSupported, readVerses, pause, resume, stop } = useBibleReader({ language });
+  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, readVerses, pause, resume, stop } = useBibleReaderEnhanced({ language });
+  const { loading: synonymLoading, result: synonymResult, lookupSynonym, clearResult } = useSynonymLookup(language);
+  const { 
+    selectedColor, 
+    setSelectedColor, 
+    toggleHighlight, 
+    getHighlightClass, 
+    isHighlighted,
+    availableColors,
+    clearAllHighlights 
+  } = useTextHighlight(dayNumber);
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -64,28 +77,43 @@ const Reading = () => {
     ).join('\n\n');
   }, [bibleChapters]);
 
-  // Prepare verses for TTS
+  // Prepare verses for TTS with tracking index
   const allVerses = useMemo(() => {
-    const verses: { text: string; reference: string }[] = [];
+    const verses: { text: string; reference: string; globalIndex: number }[] = [];
+    let globalIdx = 0;
     bibleChapters.forEach(chapter => {
       chapter.verses.forEach(verse => {
         verses.push({
           text: verse.text,
-          reference: `${reading?.book} ${chapter.chapter}:${verse.verse}`
+          reference: `${reading?.book} ${chapter.chapter}:${verse.verse}`,
+          globalIndex: globalIdx++
         });
       });
     });
     return verses;
   }, [bibleChapters, reading]);
 
+  // Create a map for quick verse index lookup
+  const verseIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    allVerses.forEach((v, idx) => {
+      map.set(v.reference, idx);
+    });
+    return map;
+  }, [allVerses]);
+
   const handleReadAloud = () => {
     if (allVerses.length > 0) {
       readVerses(allVerses);
       toast({
         title: language === 'en' ? 'Reading started' : 'Leitura iniciada',
-        description: language === 'en' ? 'The app will read the Bible text aloud' : 'O app vai ler o texto bíblico em voz alta'
+        description: language === 'en' ? 'Follow along as the text is read aloud' : 'Acompanhe enquanto o texto é lido em voz alta'
       });
     }
+  };
+
+  const handleWordClick = (word: string) => {
+    lookupSynonym(word);
   };
 
   const handleSaveNote = async () => {
@@ -227,6 +255,25 @@ const Reading = () => {
                     )}
                   </>
                 )}
+
+                {/* Highlight Color Selector */}
+                <div className="flex items-center gap-2 ml-auto">
+                  <Highlighter className="h-4 w-4 text-muted-foreground" />
+                  <div className="flex gap-1">
+                    {availableColors.map((color) => (
+                      <button
+                        key={color.name}
+                        onClick={() => setSelectedColor(color.name)}
+                        className={cn(
+                          "w-5 h-5 rounded-full border transition-transform hover:scale-110",
+                          color.class,
+                          selectedColor === color.name && "ring-2 ring-offset-1 ring-primary"
+                        )}
+                        title={color.name}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {/* Reading Progress Indicator */}
@@ -288,42 +335,39 @@ const Reading = () => {
                 </p>
               </div>
             ) : (
-              <div className="prose dark:prose-invert max-w-none">
+              <div className="space-y-1">
                 {bibleChapters.map((chapter) => (
                   <div key={chapter.chapter} className="mb-8">
                     <h3 className="text-xl font-bold mb-4 text-primary">
                       {reading.book} {chapter.chapter}
                     </h3>
-                    <div className="text-lg leading-relaxed space-y-2">
+                    <div className="text-lg leading-relaxed space-y-1">
                       {chapter.verses.map((verse) => {
                         const reference = `${reading.book} ${chapter.chapter}:${verse.verse}`;
-                        const isVerseFavorite = isFavorite(reference);
+                        const verseGlobalIndex = verseIndexMap.get(reference) ?? -1;
+                        const isCurrentlyReading = isReading && currentVerseIndex === verseGlobalIndex;
                         
                         return (
-                          <div 
-                            key={verse.verse} 
-                            className={cn(
-                              "group relative inline-flex items-start gap-1 rounded px-1 -mx-1 transition-colors",
-                              isVerseFavorite && "bg-red-100 dark:bg-red-900/30"
-                            )}
-                          >
-                            <sup className="text-xs text-muted-foreground font-bold mr-1 pt-1">{verse.verse}</sup>
-                            <span>{verse.text}</span>
-                            <button
-                              onClick={() => handleToggleFavorite(chapter.chapter, verse.verse, verse.text)}
-                              className={cn(
-                                "opacity-0 group-hover:opacity-100 transition-opacity ml-1 p-1 rounded hover:bg-muted",
-                                isVerseFavorite && "opacity-100"
-                              )}
-                            >
-                              <Heart 
-                                className={cn(
-                                  "h-4 w-4",
-                                  isVerseFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"
-                                )} 
-                              />
-                            </button>
-                          </div>
+                          <InteractiveVerse
+                            key={verse.verse}
+                            verseNumber={verse.verse}
+                            text={verse.text}
+                            reference={reference}
+                            isCurrentlyReading={isCurrentlyReading}
+                            currentWordIndex={isCurrentlyReading ? currentWordIndex : -1}
+                            isFavorite={isFavorite(reference)}
+                            isHighlighted={isHighlighted(reference)}
+                            highlightClass={getHighlightClass(reference)}
+                            onToggleFavorite={() => handleToggleFavorite(chapter.chapter, verse.verse, verse.text)}
+                            onToggleHighlight={() => toggleHighlight(reference)}
+                            onWordClick={handleWordClick}
+                            synonymLoading={synonymLoading}
+                            synonymResult={synonymResult}
+                            language={language}
+                            availableColors={availableColors}
+                            selectedColor={selectedColor}
+                            onColorChange={setSelectedColor}
+                          />
                         );
                       })}
                     </div>
