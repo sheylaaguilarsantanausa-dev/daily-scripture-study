@@ -15,6 +15,7 @@ import { useSynonymLookup } from '@/hooks/useSynonymLookup';
 import { useTextHighlight } from '@/hooks/useTextHighlight';
 import { InteractiveVerse } from '@/components/InteractiveVerse';
 import { StudyNotesViewer } from '@/components/StudyNotesViewer';
+import { FloatingAudioControl } from '@/components/FloatingAudioControl';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
 import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText } from 'lucide-react';
@@ -520,6 +521,20 @@ const Reading = () => {
           </Button>
         </div>
       </main>
+
+      {/* Floating Audio Control */}
+      <FloatingAudioControl
+        isReading={isReading}
+        isPaused={isPaused}
+        currentVerseIndex={currentVerseIndex}
+        totalVerses={allVerses.length}
+        speed={speed}
+        language={language}
+        onPause={pause}
+        onResume={resume}
+        onStop={stop}
+        onSpeedChange={changeSpeed}
+      />
     </div>
   );
 };
