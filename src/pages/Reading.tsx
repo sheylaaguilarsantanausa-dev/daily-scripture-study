@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Slider } from '@/components/ui/slider';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useNotes } from '@/hooks/useNotes';
 import { useProfile } from '@/hooks/useProfile';
@@ -13,9 +14,10 @@ import { useBibleReaderEnhanced } from '@/hooks/useBibleReaderEnhanced';
 import { useSynonymLookup } from '@/hooks/useSynonymLookup';
 import { useTextHighlight } from '@/hooks/useTextHighlight';
 import { InteractiveVerse } from '@/components/InteractiveVerse';
+import { StudyNotesViewer } from '@/components/StudyNotesViewer';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -30,7 +32,8 @@ const Reading = () => {
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
-  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, readVerses, pause, resume, stop } = useBibleReaderEnhanced({ language });
+  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed } = useBibleReaderEnhanced({ language });
+  const [showStudyNotes, setShowStudyNotes] = useState(false);
   const { loading: synonymLoading, result: synonymResult, lookupSynonym, clearResult } = useSynonymLookup(language);
   const { 
     selectedColor, 
@@ -256,6 +259,17 @@ const Reading = () => {
                   </>
                 )}
 
+                {/* View Study Notes Button */}
+                <Button
+                  variant="outline"
+                  onClick={() => setShowStudyNotes(!showStudyNotes)}
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  {showStudyNotes 
+                    ? (language === 'en' ? 'Hide Notes' : 'Ocultar Notas')
+                    : (language === 'en' ? 'Study Notes' : 'Notas de Estudo')}
+                </Button>
+
                 {/* Highlight Color Selector */}
                 <div className="flex items-center gap-2 ml-auto">
                   <Highlighter className="h-4 w-4 text-muted-foreground" />
@@ -275,6 +289,55 @@ const Reading = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Speed Control */}
+              {isSupported && (
+                <div className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Gauge className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">
+                      {language === 'en' ? 'Speed' : 'Velocidade'}:
+                    </span>
+                    <span className="text-sm text-muted-foreground w-12">
+                      {speed.toFixed(1)}x
+                    </span>
+                  </div>
+                  <Slider
+                    value={[speed]}
+                    onValueChange={(value) => changeSpeed(value[0])}
+                    min={0.5}
+                    max={2.0}
+                    step={0.1}
+                    className="flex-1 max-w-[200px]"
+                  />
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => changeSpeed(0.75)}
+                      className={cn("text-xs px-2", speed === 0.75 && "bg-primary/10")}
+                    >
+                      0.75x
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => changeSpeed(1.0)}
+                      className={cn("text-xs px-2", speed === 1.0 && "bg-primary/10")}
+                    >
+                      1x
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => changeSpeed(1.5)}
+                      className={cn("text-xs px-2", speed === 1.5 && "bg-primary/10")}
+                    >
+                      1.5x
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {/* Reading Progress Indicator */}
               {isReading && (
@@ -302,6 +365,15 @@ const Reading = () => {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Study Notes from Previous Days */}
+        {showStudyNotes && (
+          <StudyNotesViewer 
+            language={language} 
+            readingPlanType={readingPlanType}
+            onNavigateToDay={(day) => navigate(`/read/${day}`)}
+          />
         )}
 
         {/* Reading Content */}
