@@ -15,9 +15,16 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
   const [currentVerseIndex, setCurrentVerseIndex] = useState(0);
   const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const [isSupported, setIsSupported] = useState(false);
+  const [speed, setSpeed] = useState(1.0); // 0.5 to 2.0
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const versesRef = useRef<{ text: string; reference: string }[]>([]);
   const wordsInCurrentVerse = useRef<string[]>([]);
+  const speedRef = useRef(speed);
+
+  // Keep speedRef in sync
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
 
   useEffect(() => {
     setIsSupported('speechSynthesis' in window);
@@ -71,17 +78,12 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
         utterance.lang = language === 'pt' ? 'pt-BR' : 'en-US';
       }
 
-      utterance.rate = 0.9;
+      utterance.rate = speedRef.current;
       utterance.pitch = 1;
-
-      utterance.onstart = () => {
-        setCurrentVerseIndex(index);
-        setCurrentWordIndex(0);
-      };
 
       // Track word boundaries using timing estimation
       let wordTimer: NodeJS.Timeout | null = null;
-      const avgWordDuration = (verse.text.length / words.length) * 60; // Rough estimate in ms
+      const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
       
       utterance.onstart = () => {
         setCurrentVerseIndex(index);
@@ -143,6 +145,80 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     setCurrentWordIndex(-1);
   }, []);
 
+  const changeSpeed = useCallback((newSpeed: number) => {
+    const clampedSpeed = Math.max(0.5, Math.min(2.0, newSpeed));
+    setSpeed(clampedSpeed);
+    
+    // If currently reading, we need to restart with new speed
+    if (isReading && utteranceRef.current) {
+      const currentIndex = currentVerseIndex;
+      window.speechSynthesis.cancel();
+      
+      // Restart from current verse with new speed
+      const verses = versesRef.current;
+      if (verses.length > 0 && currentIndex < verses.length) {
+        setTimeout(() => {
+          const readFromIndex = (index: number) => {
+            if (index >= verses.length) {
+              setIsReading(false);
+              setCurrentVerseIndex(0);
+              setCurrentWordIndex(-1);
+              return;
+            }
+
+            const verse = verses[index];
+            const words = verse.text.split(/\s+/);
+            const utterance = new SpeechSynthesisUtterance(verse.text);
+            utteranceRef.current = utterance;
+
+            const voice = getVoice();
+            if (voice) {
+              utterance.voice = voice;
+              utterance.lang = voice.lang;
+            } else {
+              utterance.lang = language === 'pt' ? 'pt-BR' : 'en-US';
+            }
+
+            utterance.rate = clampedSpeed;
+            utterance.pitch = 1;
+
+            let wordTimer: NodeJS.Timeout | null = null;
+            const avgWordDuration = ((verse.text.length / words.length) * 60) / clampedSpeed;
+
+            utterance.onstart = () => {
+              setCurrentVerseIndex(index);
+              setCurrentWordIndex(0);
+              
+              let currentWord = 0;
+              wordTimer = setInterval(() => {
+                currentWord++;
+                if (currentWord < words.length) {
+                  setCurrentWordIndex(currentWord);
+                }
+              }, avgWordDuration);
+            };
+
+            utterance.onend = () => {
+              if (wordTimer) clearInterval(wordTimer);
+              setCurrentWordIndex(-1);
+              readFromIndex(index + 1);
+            };
+
+            utterance.onerror = () => {
+              if (wordTimer) clearInterval(wordTimer);
+              setIsReading(false);
+              setCurrentWordIndex(-1);
+            };
+
+            window.speechSynthesis.speak(utterance);
+          };
+
+          readFromIndex(currentIndex);
+        }, 100);
+      }
+    }
+  }, [isReading, currentVerseIndex, getVoice, language]);
+
   const skipToVerse = useCallback((index: number) => {
     if (index >= 0 && index < versesRef.current.length) {
       window.speechSynthesis.cancel();
@@ -174,11 +250,11 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
             utterance.lang = language === 'pt' ? 'pt-BR' : 'en-US';
           }
 
-          utterance.rate = 0.9;
+          utterance.rate = speedRef.current;
           utterance.pitch = 1;
 
           let wordTimer: NodeJS.Timeout | null = null;
-          const avgWordDuration = (verse.text.length / words.length) * 60;
+          const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
 
           utterance.onstart = () => {
             setCurrentVerseIndex(actualIndex);
@@ -219,10 +295,12 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     currentVerseIndex,
     currentWordIndex,
     isSupported,
+    speed,
     readVerses,
     pause,
     resume,
     stop,
-    skipToVerse
+    skipToVerse,
+    changeSpeed
   };
 };
