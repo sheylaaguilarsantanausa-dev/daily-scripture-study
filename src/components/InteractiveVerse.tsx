@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Heart, Highlighter, BookOpen, Book, ScrollText } from 'lucide-react';
+import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -22,6 +22,7 @@ interface InteractiveVerseProps {
   onToggleFavorite: () => void;
   onToggleHighlight: () => void;
   onWordClick: (word: string) => void;
+  onReferenceClick?: (reference: string) => void;
   synonymLoading: boolean;
   synonymResult: { word: string; synonyms: string[]; definition: string; biblicalMeaning?: string; references?: { reference: string; context: string }[] } | null;
   language: 'en' | 'pt';
@@ -42,6 +43,7 @@ export const InteractiveVerse = ({
   onToggleFavorite,
   onToggleHighlight,
   onWordClick,
+  onReferenceClick,
   synonymLoading,
   synonymResult,
   language,
@@ -184,7 +186,16 @@ export const InteractiveVerse = ({
                             <div className="space-y-1.5">
                               {synonymResult.references.map((ref, i) => (
                                 <div key={i} className="text-xs bg-muted/50 rounded p-1.5">
-                                  <span className="font-medium text-primary">{ref.reference}</span>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onReferenceClick?.(ref.reference);
+                                    }}
+                                    className="font-medium text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    {ref.reference}
+                                    <ExternalLink className="h-2.5 w-2.5" />
+                                  </button>
                                   <span className="text-muted-foreground ml-1">— {ref.context}</span>
                                 </div>
                               ))}

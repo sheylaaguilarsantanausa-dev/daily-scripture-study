@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,14 +13,17 @@ import { useBibleAI } from '@/hooks/useBibleAI';
 import { useBibleReaderEnhanced } from '@/hooks/useBibleReaderEnhanced';
 import { useSynonymLookup } from '@/hooks/useSynonymLookup';
 import { useTextHighlight } from '@/hooks/useTextHighlight';
+import { useWordLookupHistory } from '@/hooks/useWordLookupHistory';
 import { InteractiveVerse } from '@/components/InteractiveVerse';
 import { StudyNotesViewer } from '@/components/StudyNotesViewer';
 import { FloatingAudioControl } from '@/components/FloatingAudioControl';
+import { WordLookupHistory } from '@/components/WordLookupHistory';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
 import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 const Reading = () => {
   const { day } = useParams<{ day: string }>();
@@ -45,6 +48,7 @@ const Reading = () => {
     availableColors,
     clearAllHighlights 
   } = useTextHighlight(dayNumber);
+  const { history: wordHistory, addToHistory, removeFromHistory, clearHistory: clearWordHistory } = useWordLookupHistory();
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -116,9 +120,61 @@ const Reading = () => {
     }
   };
 
-  const handleWordClick = (word: string) => {
+  const handleWordClick = useCallback((word: string) => {
     lookupSynonym(word);
-  };
+  }, [lookupSynonym]);
+
+  // Add to history when synonym result is received
+  useEffect(() => {
+    if (synonymResult && synonymResult.word) {
+      addToHistory({
+        word: synonymResult.word,
+        definition: synonymResult.definition,
+        biblicalMeaning: synonymResult.biblicalMeaning,
+        synonyms: synonymResult.synonyms
+      });
+    }
+  }, [synonymResult, addToHistory]);
+
+  // Handle clicking on a Bible reference in the popup
+  const handleReferenceClick = useCallback(async (reference: string) => {
+    // Try to find if this reference exists in the current reading plan
+    // Parse reference like "John 3:16" or "Genesis 1:1"
+    const match = reference.match(/^(.+?)\s*(\d+):(\d+)$/);
+    if (!match) {
+      toast({
+        title: language === 'en' ? 'Opening reference' : 'Abrindo referência',
+        description: reference
+      });
+      return;
+    }
+
+    const [, bookName, chapter] = match;
+    
+    // Search both plans for a day containing this book and chapter
+    const allPlans = [...readingPlan, ...chronologicalPlan];
+    const foundDay = allPlans.find(r => {
+      const bookMatch = r.book.toLowerCase() === bookName.toLowerCase() ||
+                        r.reference.en.toLowerCase().includes(bookName.toLowerCase()) ||
+                        r.reference.pt.toLowerCase().includes(bookName.toLowerCase());
+      const chapterMatch = r.chapters.includes(parseInt(chapter));
+      return bookMatch && chapterMatch;
+    });
+
+    if (foundDay) {
+      navigate(`/read/${foundDay.day}`);
+      toast({
+        title: language === 'en' ? 'Navigating to reference' : 'Navegando para referência',
+        description: `${reference} → ${language === 'en' ? 'Day' : 'Dia'} ${foundDay.day}`
+      });
+    } else {
+      // If not in reading plan, show in a toast that we can't navigate there
+      toast({
+        title: language === 'en' ? 'Reference found' : 'Referência encontrada',
+        description: `${reference} - ${language === 'en' ? 'Use Bible Search to explore this verse' : 'Use a Busca Bíblica para explorar este versículo'}`
+      });
+    }
+  }, [navigate, language, toast]);
 
   const handleSaveNote = async () => {
     setIsSaving(true);
@@ -270,6 +326,15 @@ const Reading = () => {
                     ? (language === 'en' ? 'Hide Notes' : 'Ocultar Notas')
                     : (language === 'en' ? 'Study Notes' : 'Notas de Estudo')}
                 </Button>
+
+                {/* Word Lookup History */}
+                <WordLookupHistory
+                  history={wordHistory}
+                  onSelectWord={handleWordClick}
+                  onRemoveWord={removeFromHistory}
+                  onClearHistory={clearWordHistory}
+                  language={language}
+                />
 
                 {/* Highlight Color Selector */}
                 <div className="flex items-center gap-2 ml-auto">
@@ -434,6 +499,7 @@ const Reading = () => {
                             onToggleFavorite={() => handleToggleFavorite(chapter.chapter, verse.verse, verse.text)}
                             onToggleHighlight={() => toggleHighlight(reference)}
                             onWordClick={handleWordClick}
+                            onReferenceClick={handleReferenceClick}
                             synonymLoading={synonymLoading}
                             synonymResult={synonymResult}
                             language={language}
