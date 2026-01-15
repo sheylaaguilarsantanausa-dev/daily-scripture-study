@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Heart, Highlighter, BookOpen } from 'lucide-react';
+import { Heart, Highlighter, BookOpen, Book, ScrollText } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -23,7 +23,7 @@ interface InteractiveVerseProps {
   onToggleHighlight: () => void;
   onWordClick: (word: string) => void;
   synonymLoading: boolean;
-  synonymResult: { word: string; synonyms: string[]; definition: string } | null;
+  synonymResult: { word: string; synonyms: string[]; definition: string; biblicalMeaning?: string; references?: { reference: string; context: string }[] } | null;
   language: 'en' | 'pt';
   availableColors: { name: string; class: string }[];
   selectedColor: string;
@@ -112,8 +112,8 @@ export const InteractiveVerse = ({
                     {segment}
                   </span>
                 </PopoverTrigger>
-                <PopoverContent className="w-72 p-3" onPointerDownOutside={() => setPopoverOpen(false)}>
-                  <div className="space-y-2">
+                <PopoverContent className="w-80 p-3 max-h-96 overflow-y-auto" onPointerDownOutside={() => setPopoverOpen(false)}>
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-semibold text-sm flex items-center gap-2">
                         <BookOpen className="h-4 w-4" />
@@ -133,17 +133,35 @@ export const InteractiveVerse = ({
                       <div className="flex items-center gap-2 py-2">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         <span className="text-sm text-muted-foreground">
-                          {language === 'en' ? 'Finding synonyms...' : 'Buscando sinônimos...'}
+                          {language === 'en' ? 'Analyzing word...' : 'Analisando palavra...'}
                         </span>
                       </div>
                     ) : synonymResult ? (
-                      <div className="space-y-2">
+                      <div className="space-y-3">
+                        {/* Definition */}
                         {synonymResult.definition && (
-                          <p className="text-xs text-muted-foreground italic">
-                            {synonymResult.definition}
-                          </p>
+                          <div className="pb-2 border-b">
+                            <p className="text-xs text-muted-foreground italic">
+                              {synonymResult.definition}
+                            </p>
+                          </div>
                         )}
-                        <div>
+                        
+                        {/* Biblical Meaning */}
+                        {synonymResult.biblicalMeaning && (
+                          <div className="pb-2 border-b">
+                            <p className="text-xs font-medium mb-1 flex items-center gap-1">
+                              <ScrollText className="h-3 w-3" />
+                              {language === 'en' ? 'Biblical Meaning:' : 'Significado Bíblico:'}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {synonymResult.biblicalMeaning}
+                            </p>
+                          </div>
+                        )}
+                        
+                        {/* Synonyms */}
+                        <div className="pb-2 border-b">
                           <p className="text-xs font-medium mb-1">
                             {language === 'en' ? 'Synonyms:' : 'Sinônimos:'}
                           </p>
@@ -155,10 +173,28 @@ export const InteractiveVerse = ({
                             ))}
                           </div>
                         </div>
+                        
+                        {/* Bible References */}
+                        {synonymResult.references && synonymResult.references.length > 0 && (
+                          <div>
+                            <p className="text-xs font-medium mb-1 flex items-center gap-1">
+                              <Book className="h-3 w-3" />
+                              {language === 'en' ? 'Related Verses:' : 'Versículos Relacionados:'}
+                            </p>
+                            <div className="space-y-1.5">
+                              {synonymResult.references.map((ref, i) => (
+                                <div key={i} className="text-xs bg-muted/50 rounded p-1.5">
+                                  <span className="font-medium text-primary">{ref.reference}</span>
+                                  <span className="text-muted-foreground ml-1">— {ref.context}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        {language === 'en' ? 'Click to find synonyms' : 'Clique para encontrar sinônimos'}
+                        {language === 'en' ? 'Click to analyze word' : 'Clique para analisar a palavra'}
                       </p>
                     )}
                   </div>

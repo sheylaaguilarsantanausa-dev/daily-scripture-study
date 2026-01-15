@@ -466,8 +466,8 @@ serve(async (req) => {
       console.log(`Synonym lookup for: ${word}`);
 
       const synonymSystemPrompt = language === "pt"
-        ? `Você é um especialista em linguística e vocabulário. Para a palavra "${word}", forneça: 1) Uma definição breve (1 frase), 2) 5-8 sinônimos relevantes. Retorne APENAS um objeto JSON com "definition" (string) e "synonyms" (array de strings).`
-        : `You are a linguistics and vocabulary expert. For the word "${word}", provide: 1) A brief definition (1 sentence), 2) 5-8 relevant synonyms. Return ONLY a JSON object with "definition" (string) and "synonyms" (array of strings).`;
+        ? `Você é um especialista em linguística bíblica e vocabulário. Para a palavra "${word}", forneça: 1) Uma definição breve (1 frase), 2) 5-8 sinônimos relevantes, 3) O significado bíblico/espiritual desta palavra no contexto das Escrituras (2-3 frases), 4) 3-5 referências bíblicas relevantes onde esta palavra ou conceito aparece. Retorne APENAS um objeto JSON com "definition" (string), "synonyms" (array de strings), "biblicalMeaning" (string), e "references" (array de objetos com "reference" e "context").`
+        : `You are an expert in biblical linguistics and vocabulary. For the word "${word}", provide: 1) A brief definition (1 sentence), 2) 5-8 relevant synonyms, 3) The biblical/spiritual meaning of this word in Scripture context (2-3 sentences), 4) 3-5 relevant Bible references where this word or concept appears. Return ONLY a JSON object with "definition" (string), "synonyms" (array of strings), "biblicalMeaning" (string), and "references" (array of objects with "reference" and "context").`;
 
       const synonymResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -479,7 +479,7 @@ serve(async (req) => {
           model: "google/gemini-2.5-flash",
           messages: [
             { role: "system", content: synonymSystemPrompt },
-            { role: "user", content: language === "pt" ? `Defina e forneça sinônimos para: ${word}` : `Define and provide synonyms for: ${word}` },
+            { role: "user", content: language === "pt" ? `Analise a palavra bíblica: ${word}` : `Analyze the biblical word: ${word}` },
           ],
         }),
       });
@@ -492,7 +492,7 @@ serve(async (req) => {
       const synonymData = await synonymResponse.json();
       const synonymContent = synonymData.choices?.[0]?.message?.content || "{}";
 
-      let result = { definition: "", synonyms: [] };
+      let result = { definition: "", synonyms: [], biblicalMeaning: "", references: [] };
       try {
         const cleanContent = synonymContent.replace(/```json\n?|\n?```/g, '').trim();
         result = JSON.parse(cleanContent);

@@ -1,10 +1,17 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
+interface BibleReference {
+  reference: string;
+  context: string;
+}
+
 interface SynonymResult {
   word: string;
   synonyms: string[];
   definition: string;
+  biblicalMeaning: string;
+  references: BibleReference[];
 }
 
 export const useSynonymLookup = (language: 'en' | 'pt') => {
@@ -34,7 +41,9 @@ export const useSynonymLookup = (language: 'en' | 'pt') => {
         setResult({
           word: word,
           synonyms: data.synonyms,
-          definition: data.definition || ''
+          definition: data.definition || '',
+          biblicalMeaning: data.biblicalMeaning || '',
+          references: data.references || []
         });
       }
     } catch (err) {
