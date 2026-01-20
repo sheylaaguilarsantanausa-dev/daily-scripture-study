@@ -289,6 +289,85 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     };
   }, []);
 
+  // Start reading from a specific verse index (can be used when not currently reading)
+  const startFromVerse = useCallback((verses: { text: string; reference: string }[], startIndex: number) => {
+    if (!isSupported || verses.length === 0 || startIndex >= verses.length) return;
+
+    window.speechSynthesis.cancel();
+    
+    versesRef.current = verses;
+    setCurrentVerseIndex(startIndex);
+    setCurrentWordIndex(-1);
+    setIsReading(true);
+    setIsPaused(false);
+
+    const readFromIndex = (index: number) => {
+      if (index >= verses.length) {
+        setIsReading(false);
+        setCurrentVerseIndex(0);
+        setCurrentWordIndex(-1);
+        return;
+      }
+
+      const verse = verses[index];
+      const words = verse.text.split(/\s+/);
+      wordsInCurrentVerse.current = words;
+      
+      const utterance = new SpeechSynthesisUtterance(verse.text);
+      utteranceRef.current = utterance;
+
+      const voice = getVoice();
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+      } else {
+        utterance.lang = language === 'pt' ? 'pt-BR' : 'en-US';
+      }
+
+      utterance.rate = speedRef.current;
+      utterance.pitch = 1;
+
+      let wordTimer: NodeJS.Timeout | null = null;
+      const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
+      
+      utterance.onstart = () => {
+        setCurrentVerseIndex(index);
+        setCurrentWordIndex(0);
+        
+        let currentWord = 0;
+        wordTimer = setInterval(() => {
+          currentWord++;
+          if (currentWord < words.length) {
+            setCurrentWordIndex(currentWord);
+          }
+        }, avgWordDuration);
+      };
+
+      utterance.onend = () => {
+        if (wordTimer) clearInterval(wordTimer);
+        setCurrentWordIndex(-1);
+        readFromIndex(index + 1);
+      };
+
+      utterance.onerror = (event) => {
+        if (wordTimer) clearInterval(wordTimer);
+        console.error('Speech synthesis error:', event);
+        setIsReading(false);
+        setCurrentWordIndex(-1);
+      };
+
+      window.speechSynthesis.speak(utterance);
+    };
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.addEventListener('voiceschanged', () => {
+        readFromIndex(startIndex);
+      }, { once: true });
+    } else {
+      readFromIndex(startIndex);
+    }
+  }, [isSupported, language, getVoice]);
+
   return {
     isReading,
     isPaused,
@@ -301,6 +380,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     resume,
     stop,
     skipToVerse,
+    startFromVerse,
     changeSpeed
   };
 };

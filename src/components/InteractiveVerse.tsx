@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink } from 'lucide-react';
+import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink, Play } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -23,6 +23,8 @@ interface InteractiveVerseProps {
   onToggleHighlight: () => void;
   onWordClick: (word: string) => void;
   onReferenceClick?: (reference: string) => void;
+  onStartReadingFromHere?: () => void;
+  isReadingActive?: boolean;
   synonymLoading: boolean;
   synonymResult: { word: string; synonyms: string[]; definition: string; biblicalMeaning?: string; references?: { reference: string; context: string }[] } | null;
   language: 'en' | 'pt';
@@ -44,6 +46,8 @@ export const InteractiveVerse = ({
   onToggleHighlight,
   onWordClick,
   onReferenceClick,
+  onStartReadingFromHere,
+  isReadingActive,
   synonymLoading,
   synonymResult,
   language,
@@ -220,6 +224,20 @@ export const InteractiveVerse = ({
           "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
           (isFavorite || isHighlighted) && "opacity-100"
         )}>
+          {/* Play from here button */}
+          {onStartReadingFromHere && !isReadingActive && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onStartReadingFromHere();
+              }}
+              className="p-1 rounded hover:bg-muted"
+              title={language === 'en' ? 'Start reading from here' : 'Começar leitura daqui'}
+            >
+              <Play className="h-4 w-4 text-primary" />
+            </button>
+          )}
+          
           <button
             onClick={onToggleFavorite}
             className="p-1 rounded hover:bg-muted"
@@ -228,7 +246,7 @@ export const InteractiveVerse = ({
             <Heart 
               className={cn(
                 "h-4 w-4",
-                isFavorite ? "fill-red-500 text-red-500" : "text-muted-foreground"
+                isFavorite ? "fill-destructive text-destructive" : "text-muted-foreground"
               )} 
             />
           </button>
