@@ -36,7 +36,7 @@ const Reading = () => {
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
-  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed } = useBibleReaderEnhanced({ language });
+  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed, startFromVerse } = useBibleReaderEnhanced({ language });
   const [showStudyNotes, setShowStudyNotes] = useState(false);
   const { loading: synonymLoading, result: synonymResult, lookupSynonym, clearResult } = useSynonymLookup(language);
   const { 
@@ -110,7 +110,7 @@ const Reading = () => {
     return map;
   }, [allVerses]);
 
-  const handleReadAloud = () => {
+  const handleReadAloud = useCallback(() => {
     if (allVerses.length > 0) {
       readVerses(allVerses);
       toast({
@@ -118,7 +118,17 @@ const Reading = () => {
         description: language === 'en' ? 'Follow along as the text is read aloud' : 'Acompanhe enquanto o texto é lido em voz alta'
       });
     }
-  };
+  }, [allVerses, readVerses, toast, language]);
+
+  const handleStartFromVerse = useCallback((verseIndex: number) => {
+    if (allVerses.length > 0 && verseIndex >= 0 && verseIndex < allVerses.length) {
+      startFromVerse(allVerses, verseIndex);
+      toast({
+        title: language === 'en' ? 'Reading from verse' : 'Lendo a partir do versículo',
+        description: allVerses[verseIndex].reference
+      });
+    }
+  }, [allVerses, startFromVerse, toast, language]);
 
   const handleWordClick = useCallback((word: string) => {
     lookupSynonym(word);
@@ -500,6 +510,8 @@ const Reading = () => {
                             onToggleHighlight={() => toggleHighlight(reference)}
                             onWordClick={handleWordClick}
                             onReferenceClick={handleReferenceClick}
+                            onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
+                            isReadingActive={isReading}
                             synonymLoading={synonymLoading}
                             synonymResult={synonymResult}
                             language={language}
