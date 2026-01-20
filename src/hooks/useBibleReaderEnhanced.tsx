@@ -145,6 +145,11 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     setCurrentWordIndex(-1);
   }, []);
 
+  // Get the current verse index for saving position before stopping
+  const getCurrentVerseIndex = useCallback(() => {
+    return currentVerseIndex;
+  }, [currentVerseIndex]);
+
   const changeSpeed = useCallback((newSpeed: number) => {
     const clampedSpeed = Math.max(0.5, Math.min(2.0, newSpeed));
     setSpeed(clampedSpeed);
@@ -381,6 +386,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
     stop,
     skipToVerse,
     startFromVerse,
-    changeSpeed
+    changeSpeed,
+    getCurrentVerseIndex
   };
 };
