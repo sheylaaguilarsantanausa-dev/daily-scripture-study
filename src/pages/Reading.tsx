@@ -14,13 +14,14 @@ import { useBibleReaderEnhanced } from '@/hooks/useBibleReaderEnhanced';
 import { useSynonymLookup } from '@/hooks/useSynonymLookup';
 import { useTextHighlight } from '@/hooks/useTextHighlight';
 import { useWordLookupHistory } from '@/hooks/useWordLookupHistory';
+import { useReadingPosition } from '@/hooks/useReadingPosition';
 import { InteractiveVerse } from '@/components/InteractiveVerse';
 import { StudyNotesViewer } from '@/components/StudyNotesViewer';
 import { FloatingAudioControl } from '@/components/FloatingAudioControl';
 import { WordLookupHistory } from '@/components/WordLookupHistory';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
-import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,7 +37,8 @@ const Reading = () => {
   const { language, readingPlanType } = useProfile();
   const { favorites, addFavorite, removeFavorite, isFavorite, getFavoriteId } = useFavoriteVerses(dayNumber);
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
-  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed, startFromVerse } = useBibleReaderEnhanced({ language });
+  const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed, startFromVerse, getCurrentVerseIndex } = useBibleReaderEnhanced({ language });
+  const { lastPosition, savePosition, clearPosition } = useReadingPosition();
   const [showStudyNotes, setShowStudyNotes] = useState(false);
   const { loading: synonymLoading, result: synonymResult, lookupSynonym, clearResult } = useSynonymLookup(language);
   const { 
@@ -129,6 +131,35 @@ const Reading = () => {
       });
     }
   }, [allVerses, startFromVerse, toast, language]);
+
+  // Handler that saves position before stopping
+  const handleStop = useCallback(() => {
+    const currentIdx = getCurrentVerseIndex();
+    if (currentIdx > 0 && allVerses.length > 0 && currentIdx < allVerses.length) {
+      savePosition(dayNumber, currentIdx, allVerses[currentIdx].reference);
+    }
+    stop();
+  }, [getCurrentVerseIndex, allVerses, dayNumber, savePosition, stop]);
+
+  // Handler to continue from last position
+  const handleContinueFromLastPosition = useCallback(() => {
+    if (lastPosition && lastPosition.dayNumber === dayNumber && allVerses.length > 0) {
+      const verseIndex = lastPosition.verseIndex;
+      if (verseIndex >= 0 && verseIndex < allVerses.length) {
+        startFromVerse(allVerses, verseIndex);
+        toast({
+          title: language === 'en' ? 'Resuming from last position' : 'Continuando da última posição',
+          description: lastPosition.reference
+        });
+      }
+    }
+  }, [lastPosition, dayNumber, allVerses, startFromVerse, toast, language]);
+
+  // Check if we can continue from last position
+  const canContinueFromLastPosition = lastPosition && 
+    lastPosition.dayNumber === dayNumber && 
+    lastPosition.verseIndex > 0 && 
+    lastPosition.verseIndex < allVerses.length;
 
   const handleWordClick = useCallback((word: string) => {
     lookupSynonym(word);
@@ -290,14 +321,28 @@ const Reading = () => {
                 {isSupported && (
                   <>
                     {!isReading ? (
-                      <Button 
-                        variant="outline" 
-                        onClick={handleReadAloud}
-                        disabled={allVerses.length === 0}
-                      >
-                        <Volume2 className="h-4 w-4 mr-2" />
-                        {language === 'en' ? 'Read Aloud' : 'Ler em Voz Alta'}
-                      </Button>
+                      <>
+                        <Button 
+                          variant="outline" 
+                          onClick={handleReadAloud}
+                          disabled={allVerses.length === 0}
+                        >
+                          <Volume2 className="h-4 w-4 mr-2" />
+                          {language === 'en' ? 'Read Aloud' : 'Ler em Voz Alta'}
+                        </Button>
+                        
+                        {/* Continue from last position button */}
+                        {canContinueFromLastPosition && (
+                          <Button 
+                            variant="outline" 
+                            onClick={handleContinueFromLastPosition}
+                            className="border-primary/50 text-primary hover:bg-primary/10"
+                          >
+                            <RotateCcw className="h-4 w-4 mr-2" />
+                            {language === 'en' ? 'Continue' : 'Continuar'} ({lastPosition?.reference?.split(' ').pop()})
+                          </Button>
+                        )}
+                      </>
                     ) : (
                       <>
                         <Button 
@@ -316,7 +361,7 @@ const Reading = () => {
                         </Button>
                         <Button 
                           variant="outline" 
-                          onClick={stop}
+                          onClick={handleStop}
                         >
                           <Square className="h-4 w-4 mr-2" />
                           {language === 'en' ? 'Stop' : 'Parar'}
@@ -610,7 +655,7 @@ const Reading = () => {
         language={language}
         onPause={pause}
         onResume={resume}
-        onStop={stop}
+        onStop={handleStop}
         onSpeedChange={changeSpeed}
       />
     </div>
