@@ -15,10 +15,12 @@ import { useSynonymLookup } from '@/hooks/useSynonymLookup';
 import { useTextHighlight } from '@/hooks/useTextHighlight';
 import { useWordLookupHistory } from '@/hooks/useWordLookupHistory';
 import { useReadingPosition } from '@/hooks/useReadingPosition';
+import { useVerseExplanation } from '@/hooks/useVerseExplanation';
 import { InteractiveVerse } from '@/components/InteractiveVerse';
 import { StudyNotesViewer } from '@/components/StudyNotesViewer';
 import { FloatingAudioControl } from '@/components/FloatingAudioControl';
 import { WordLookupHistory } from '@/components/WordLookupHistory';
+import { VerseQA } from '@/components/VerseQA';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
 import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText, RotateCcw } from 'lucide-react';
@@ -51,6 +53,7 @@ const Reading = () => {
     clearAllHighlights 
   } = useTextHighlight(dayNumber);
   const { history: wordHistory, addToHistory, removeFromHistory, clearHistory: clearWordHistory } = useWordLookupHistory();
+  const { explainVerse, getExplanation, isLoading: isExplainingVerse, clearExplanations } = useVerseExplanation(language);
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -70,7 +73,8 @@ const Reading = () => {
   // Reset AI data when day changes
   useEffect(() => {
     reset();
-  }, [dayNumber, reset]);
+    clearExplanations();
+  }, [dayNumber, reset, clearExplanations]);
 
   useEffect(() => {
     if (note) {
@@ -391,6 +395,15 @@ const Reading = () => {
                   language={language}
                 />
 
+                {/* Q&A About Verses */}
+                {fullText && reading && (
+                  <VerseQA
+                    versesText={fullText}
+                    reference={reading.reference[language]}
+                    language={language}
+                  />
+                )}
+
                 {/* Highlight Color Selector */}
                 <div className="flex items-center gap-2 ml-auto">
                   <Highlighter className="h-4 w-4 text-muted-foreground" />
@@ -556,7 +569,10 @@ const Reading = () => {
                             onWordClick={handleWordClick}
                             onReferenceClick={handleReferenceClick}
                             onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
+                            onExplainVerse={() => explainVerse(verse.text, reference)}
                             isReadingActive={isReading}
+                            isExplaining={isExplainingVerse(reference)}
+                            verseExplanation={getExplanation(reference)}
                             synonymLoading={synonymLoading}
                             synonymResult={synonymResult}
                             language={language}

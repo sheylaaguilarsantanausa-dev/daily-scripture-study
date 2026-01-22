@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName, word } = await req.json();
+    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName, word, question } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -693,6 +693,121 @@ serve(async (req) => {
       const story = storyData.choices?.[0]?.message?.content || "";
 
       return new Response(JSON.stringify({ story }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle verse explanation request
+    if (type === "verse-explanation") {
+      const verseText = text;
+      const verseRef = reference;
+      
+      const explainSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico experiente. Explique de forma clara e concisa o significado deste versículo bíblico. Inclua o contexto histórico relevante, o significado espiritual e como ele pode ser aplicado na vida atual. Mantenha a explicação em 2-3 parágrafos breves.`
+        : `You are an experienced Bible scholar. Clearly and concisely explain the meaning of this Bible verse. Include relevant historical context, spiritual significance, and how it can be applied in modern life. Keep the explanation to 2-3 brief paragraphs.`;
+      
+      const explainUserPrompt = language === "pt"
+        ? `Explique o significado deste versículo (${verseRef}):\n\n"${verseText}"`
+        : `Explain the meaning of this verse (${verseRef}):\n\n"${verseText}"`;
+
+      console.log(`Processing verse explanation for ${verseRef}`);
+
+      const explainResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: explainSystemPrompt },
+            { role: "user", content: explainUserPrompt },
+          ],
+        }),
+      });
+
+      if (!explainResponse.ok) {
+        if (explainResponse.status === 429) {
+          return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (explainResponse.status === 402) {
+          return new Response(JSON.stringify({ error: "Payment required, please add funds." }), {
+            status: 402,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const errorText = await explainResponse.text();
+        console.error("Verse explanation error:", explainResponse.status, errorText);
+        throw new Error("Failed to get verse explanation");
+      }
+
+      const explainData = await explainResponse.json();
+      const explanation = explainData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ explanation }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Handle verse Q&A request
+    if (type === "verse-qa") {
+      const versesText = text;
+      const verseRef = reference;
+      const userQuestion = question || "";
+      
+      const qaSystemPrompt = language === "pt"
+        ? `Você é um estudioso bíblico experiente e compassivo. O usuário está estudando a passagem "${verseRef}" e tem uma pergunta. Responda de forma clara, baseada nas Escrituras, e forneça insights espirituais práticos. Mantenha a resposta concisa (2-3 parágrafos).
+
+Texto da passagem que o usuário está estudando:
+${versesText}`
+        : `You are an experienced and compassionate Bible scholar. The user is studying the passage "${verseRef}" and has a question. Answer clearly, based on Scripture, and provide practical spiritual insights. Keep the answer concise (2-3 paragraphs).
+
+Text of the passage the user is studying:
+${versesText}`;
+
+      console.log(`Processing verse Q&A for ${verseRef}: ${userQuestion}`);
+
+      const qaResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: qaSystemPrompt },
+            { role: "user", content: userQuestion },
+          ],
+        }),
+      });
+
+      if (!qaResponse.ok) {
+        if (qaResponse.status === 429) {
+          return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (qaResponse.status === 402) {
+          return new Response(JSON.stringify({ error: "Payment required, please add funds." }), {
+            status: 402,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const errorText = await qaResponse.text();
+        console.error("Verse Q&A error:", qaResponse.status, errorText);
+        throw new Error("Failed to get answer");
+      }
+
+      const qaData = await qaResponse.json();
+      const answer = qaData.choices?.[0]?.message?.content || "";
+
+      return new Response(JSON.stringify({ answer }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
