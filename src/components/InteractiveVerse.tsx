@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink, Play } from 'lucide-react';
+import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink, Play, Lightbulb, Loader2 } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2 } from 'lucide-react';
 
 interface InteractiveVerseProps {
   verseNumber: number;
@@ -24,7 +23,10 @@ interface InteractiveVerseProps {
   onWordClick: (word: string) => void;
   onReferenceClick?: (reference: string) => void;
   onStartReadingFromHere?: () => void;
+  onExplainVerse?: () => void;
   isReadingActive?: boolean;
+  isExplaining?: boolean;
+  verseExplanation?: string | null;
   synonymLoading: boolean;
   synonymResult: { word: string; synonyms: string[]; definition: string; biblicalMeaning?: string; references?: { reference: string; context: string }[] } | null;
   language: 'en' | 'pt';
@@ -47,7 +49,10 @@ export const InteractiveVerse = ({
   onWordClick,
   onReferenceClick,
   onStartReadingFromHere,
+  onExplainVerse,
   isReadingActive,
+  isExplaining,
+  verseExplanation,
   synonymLoading,
   synonymResult,
   language,
@@ -222,7 +227,7 @@ export const InteractiveVerse = ({
         {/* Action buttons */}
         <div className={cn(
           "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
-          (isFavorite || isHighlighted) && "opacity-100"
+          (isFavorite || isHighlighted || verseExplanation) && "opacity-100"
         )}>
           {/* Play from here button */}
           {onStartReadingFromHere && !isReadingActive && (
@@ -235,6 +240,30 @@ export const InteractiveVerse = ({
               title={language === 'en' ? 'Start reading from here' : 'Começar leitura daqui'}
             >
               <Play className="h-4 w-4 text-primary" />
+            </button>
+          )}
+          
+          {/* Explain verse button */}
+          {onExplainVerse && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onExplainVerse();
+              }}
+              className="p-1 rounded hover:bg-muted"
+              title={language === 'en' ? 'Explain this verse' : 'Explicar este versículo'}
+              disabled={isExplaining}
+            >
+              {isExplaining ? (
+                <Loader2 className="h-4 w-4 text-primary animate-spin" />
+              ) : (
+                <Lightbulb 
+                  className={cn(
+                    "h-4 w-4",
+                    verseExplanation ? "fill-amber-400 text-amber-500" : "text-muted-foreground"
+                  )} 
+                />
+              )}
             </button>
           )}
           
@@ -296,6 +325,18 @@ export const InteractiveVerse = ({
           </Popover>
         </div>
       </div>
+      
+      {/* Verse explanation display */}
+      {verseExplanation && (
+        <div className="mt-2 ml-5 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+          <div className="flex items-start gap-2">
+            <Lightbulb className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
+            <p className="text-sm text-amber-900 dark:text-amber-100 leading-relaxed whitespace-pre-wrap">
+              {verseExplanation}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
