@@ -255,12 +255,12 @@ export const InteractiveVerse = ({
               disabled={isExplaining}
             >
               {isExplaining ? (
-                <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
               ) : (
                 <Lightbulb 
                   className={cn(
-                    "h-4 w-4",
-                    verseExplanation ? "fill-amber-400 text-amber-500" : "text-muted-foreground"
+                    "h-4 w-4 transition-colors",
+                    verseExplanation ? "fill-amber-400 text-amber-500" : "text-muted-foreground hover:text-amber-500"
                   )} 
                 />
               )}

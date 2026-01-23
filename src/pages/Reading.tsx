@@ -53,7 +53,7 @@ const Reading = () => {
     clearAllHighlights 
   } = useTextHighlight(dayNumber);
   const { history: wordHistory, addToHistory, removeFromHistory, clearHistory: clearWordHistory } = useWordLookupHistory();
-  const { explainVerse, getExplanation, isLoading: isExplainingVerse, clearExplanations } = useVerseExplanation(language);
+  const { toggleExplanation, getExplanation, isLoading: isExplainingVerse, clearExplanations } = useVerseExplanation(language);
   
   const [noteContent, setNoteContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -569,7 +569,7 @@ const Reading = () => {
                             onWordClick={handleWordClick}
                             onReferenceClick={handleReferenceClick}
                             onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
-                            onExplainVerse={() => explainVerse(verse.text, reference)}
+                            onExplainVerse={() => toggleExplanation(verse.text, reference)}
                             isReadingActive={isReading}
                             isExplaining={isExplainingVerse(reference)}
                             verseExplanation={getExplanation(reference)}
