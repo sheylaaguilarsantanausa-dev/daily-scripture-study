@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink, Play, Lightbulb, Loader2 } from 'lucide-react';
+import { Heart, Highlighter, BookOpen, Book, ScrollText, ExternalLink, Play, Pause, Lightbulb, Loader2 } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -23,8 +23,11 @@ interface InteractiveVerseProps {
   onWordClick: (word: string) => void;
   onReferenceClick?: (reference: string) => void;
   onStartReadingFromHere?: () => void;
+  onPauseReading?: () => void;
+  onResumeReading?: () => void;
   onExplainVerse?: () => void;
   isReadingActive?: boolean;
+  isPaused?: boolean;
   isExplaining?: boolean;
   verseExplanation?: string | null;
   synonymLoading: boolean;
@@ -49,8 +52,11 @@ export const InteractiveVerse = ({
   onWordClick,
   onReferenceClick,
   onStartReadingFromHere,
+  onPauseReading,
+  onResumeReading,
   onExplainVerse,
   isReadingActive,
+  isPaused,
   isExplaining,
   verseExplanation,
   synonymLoading,
@@ -229,8 +235,34 @@ export const InteractiveVerse = ({
           "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
           (isFavorite || isHighlighted || verseExplanation) && "opacity-100"
         )}>
-          {/* Play from here button */}
-          {onStartReadingFromHere && !isReadingActive && (
+          {/* Play/Pause button */}
+          {isReadingActive && isCurrentlyReading ? (
+            // Show pause/resume for the current verse being read
+            isPaused ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onResumeReading?.();
+                }}
+                className="p-1 rounded hover:bg-muted"
+                title={language === 'en' ? 'Resume reading' : 'Continuar leitura'}
+              >
+                <Play className="h-4 w-4 text-primary" />
+              </button>
+            ) : (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPauseReading?.();
+                }}
+                className="p-1 rounded hover:bg-muted"
+                title={language === 'en' ? 'Pause reading' : 'Pausar leitura'}
+              >
+                <Pause className="h-4 w-4 text-primary" />
+              </button>
+            )
+          ) : !isReadingActive && onStartReadingFromHere ? (
+            // Show play button when not reading
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -241,7 +273,7 @@ export const InteractiveVerse = ({
             >
               <Play className="h-4 w-4 text-primary" />
             </button>
-          )}
+          ) : null}
           
           {/* Explain verse button */}
           {onExplainVerse && (

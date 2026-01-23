@@ -569,8 +569,11 @@ const Reading = () => {
                             onWordClick={handleWordClick}
                             onReferenceClick={handleReferenceClick}
                             onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
+                            onPauseReading={pause}
+                            onResumeReading={resume}
                             onExplainVerse={() => toggleExplanation(verse.text, reference)}
                             isReadingActive={isReading}
+                            isPaused={isPaused}
                             isExplaining={isExplainingVerse(reference)}
                             verseExplanation={getExplanation(reference)}
                             synonymLoading={synonymLoading}
