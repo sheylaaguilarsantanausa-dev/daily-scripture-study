@@ -5,8 +5,13 @@ interface ExplanationCache {
   [reference: string]: string;
 }
 
+interface VisibilityState {
+  [reference: string]: boolean;
+}
+
 export const useVerseExplanation = (language: 'en' | 'pt') => {
   const [explanations, setExplanations] = useState<ExplanationCache>({});
+  const [visibleExplanations, setVisibleExplanations] = useState<VisibilityState>({});
   const [loadingReference, setLoadingReference] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +39,7 @@ export const useVerseExplanation = (language: 'en' | 'pt') => {
 
       const explanation = data.explanation || '';
       setExplanations(prev => ({ ...prev, [reference]: explanation }));
+      setVisibleExplanations(prev => ({ ...prev, [reference]: true }));
       return explanation;
     } catch (err) {
       console.error('Error explaining verse:', err);
@@ -44,9 +50,28 @@ export const useVerseExplanation = (language: 'en' | 'pt') => {
     }
   }, [explanations, language]);
 
+  const toggleExplanation = useCallback(async (verseText: string, reference: string) => {
+    // If we already have the explanation, just toggle visibility
+    if (explanations[reference]) {
+      setVisibleExplanations(prev => ({ ...prev, [reference]: !prev[reference] }));
+      return explanations[reference];
+    }
+    
+    // Otherwise, fetch it and show it
+    return explainVerse(verseText, reference);
+  }, [explanations, explainVerse]);
+
   const getExplanation = useCallback((reference: string) => {
-    return explanations[reference] || null;
-  }, [explanations]);
+    // Only return explanation if it's visible
+    if (visibleExplanations[reference]) {
+      return explanations[reference] || null;
+    }
+    return null;
+  }, [explanations, visibleExplanations]);
+
+  const isExplanationVisible = useCallback((reference: string) => {
+    return !!visibleExplanations[reference] && !!explanations[reference];
+  }, [explanations, visibleExplanations]);
 
   const isLoading = useCallback((reference: string) => {
     return loadingReference === reference;
@@ -54,12 +79,15 @@ export const useVerseExplanation = (language: 'en' | 'pt') => {
 
   const clearExplanations = useCallback(() => {
     setExplanations({});
+    setVisibleExplanations({});
     setError(null);
   }, []);
 
   return {
     explainVerse,
+    toggleExplanation,
     getExplanation,
+    isExplanationVisible,
     isLoading,
     error,
     clearExplanations
