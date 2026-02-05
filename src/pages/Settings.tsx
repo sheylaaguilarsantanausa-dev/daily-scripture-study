@@ -7,6 +7,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { ArrowLeft, Globe, LogOut, BookOpen } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import BookOrderList from '@/components/BookOrderList';
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -91,6 +92,9 @@ const Settings = () => {
             </div>
           </CardContent>
         </Card>
+
+       {/* Book Order List */}
+       <BookOrderList planType={readingPlanType} language={language} />
 
         {/* Language Settings */}
         <Card>
