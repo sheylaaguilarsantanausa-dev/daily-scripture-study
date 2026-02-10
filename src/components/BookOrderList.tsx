@@ -6,10 +6,11 @@
  import { chronologicalPlan } from '@/data/chronologicalPlan';
  import { List, Clock } from 'lucide-react';
  
- interface BookOrderListProps {
-   planType: 'straight' | 'chronological';
-   language: 'en' | 'pt';
- }
+interface BookOrderListProps {
+  planType: 'straight' | 'chronological';
+  language: 'en' | 'pt';
+  onBookClick?: (dayNumber: number) => void;
+}
  
  // Book name translations
  const bookNameTranslations: Record<string, { en: string; pt: string }> = {
@@ -81,21 +82,23 @@
    'Revelation': { en: 'Revelation', pt: 'Apocalipse' },
  };
  
- const BookOrderList = ({ planType, language }: BookOrderListProps) => {
-   const orderedBooks = useMemo(() => {
-     const plan = planType === 'chronological' ? chronologicalPlan : readingPlan;
-     const seenBooks = new Set<string>();
-     const books: string[] = [];
-     
-     for (const day of plan) {
-       if (!seenBooks.has(day.book)) {
-         seenBooks.add(day.book);
-         books.push(day.book);
-       }
-     }
-     
-     return books;
-   }, [planType]);
+const BookOrderList = ({ planType, language, onBookClick }: BookOrderListProps) => {
+  const { orderedBooks, bookFirstDay } = useMemo(() => {
+    const plan = planType === 'chronological' ? chronologicalPlan : readingPlan;
+    const seenBooks = new Set<string>();
+    const books: string[] = [];
+    const firstDay: Record<string, number> = {};
+    
+    for (const day of plan) {
+      if (!seenBooks.has(day.book)) {
+        seenBooks.add(day.book);
+        books.push(day.book);
+        firstDay[day.book] = day.day;
+      }
+    }
+    
+    return { orderedBooks: books, bookFirstDay: firstDay };
+  }, [planType]);
  
    const getBookName = (book: string) => {
      return bookNameTranslations[book]?.[language] || book;
@@ -129,14 +132,15 @@
          <ScrollArea className="h-64 rounded-md border p-4">
            <div className="flex flex-wrap gap-2">
              {orderedBooks.map((book, index) => (
-               <Badge 
-                 key={book} 
-                 variant="outline"
-                 className="text-sm py-1 px-2"
-               >
-                 <span className="text-muted-foreground mr-1">{index + 1}.</span>
-                 {getBookName(book)}
-               </Badge>
+                <Badge 
+                  key={book} 
+                  variant="outline"
+                  className={`text-sm py-1 px-2 ${onBookClick ? 'cursor-pointer hover:bg-accent transition-colors' : ''}`}
+                  onClick={() => onBookClick?.(bookFirstDay[book])}
+                >
+                  <span className="text-muted-foreground mr-1">{index + 1}.</span>
+                  {getBookName(book)}
+                </Badge>
              ))}
            </div>
          </ScrollArea>

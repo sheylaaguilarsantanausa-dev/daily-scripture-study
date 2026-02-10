@@ -94,7 +94,7 @@ const Settings = () => {
         </Card>
 
        {/* Book Order List */}
-       <BookOrderList planType={readingPlanType} language={language} />
+       <BookOrderList planType={readingPlanType} language={language} onBookClick={(day) => navigate(`/reading/${day}`)} />
 
         {/* Language Settings */}
         <Card>
