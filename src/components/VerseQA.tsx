@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { MessageCircleQuestion, Send, Loader2, X, Sparkles } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { useToast } from '@/hooks/use-toast';
 import {
   Sheet,
@@ -40,7 +40,7 @@ export const VerseQA = ({ versesText, reference, language }: VerseQAProps) => {
     setQuestion('');
     
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'verse-qa',
           text: versesText,

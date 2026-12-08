@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, Loader2, BookOpen, Sparkles, Volume2, VolumeX } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 interface SearchResult {
@@ -46,7 +46,7 @@ const ApocryphalSearch = ({ language }: ApocryphalSearchProps) => {
     setReadingIndex(null);
     
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'apocryphal-search',
           searchTerms: query,

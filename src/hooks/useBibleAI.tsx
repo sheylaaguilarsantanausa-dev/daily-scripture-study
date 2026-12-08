@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 
 interface Character {
   name: string;
@@ -18,7 +18,7 @@ export const useBibleAI = () => {
     setError(null);
     
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: { type: 'summary', text, reference, language },
       });
 
@@ -39,7 +39,7 @@ export const useBibleAI = () => {
     setError(null);
     
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: { type: 'characters', text, reference: '', language },
       });
 

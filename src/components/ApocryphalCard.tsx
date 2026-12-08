@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { BookOpen, Calendar, Globe, Loader2, Sparkles, Volume2, VolumeX, Pause, Play } from 'lucide-react';
 import { ApocryphalBook } from '@/data/apocryphalBooks';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 interface ApocryphalCardProps {
@@ -39,7 +39,7 @@ const ApocryphalCard = ({ book, language }: ApocryphalCardProps) => {
     if (!content) {
       setLoading(true);
       try {
-        const { data, error } = await supabase.functions.invoke('bible-ai', {
+        const { data, error } = await invokeBibleAI('bible-ai', {
           body: {
             type: 'apocryphal-content',
             bookId: book.id,
@@ -66,7 +66,7 @@ const ApocryphalCard = ({ book, language }: ApocryphalCardProps) => {
     
     setLoadingSummary(true);
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'apocryphal-summary',
           bookId: book.id,

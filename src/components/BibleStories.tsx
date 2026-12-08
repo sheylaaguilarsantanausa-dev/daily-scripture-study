@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Book, Loader2, Volume2, VolumeX, Pause, Play } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { bibleStories, storyCategories } from '@/data/bibleStories';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
@@ -36,7 +36,7 @@ const BibleStories = ({ language }: BibleStoriesProps) => {
     stop();
     
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'bible-story',
           searchTerms: story.name[language],

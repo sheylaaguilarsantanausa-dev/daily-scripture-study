@@ -1,4 +1,5 @@
 project_id = "zevmwhykvlgkjzltoafo"
 
 [functions.bible-ai]
+# Signing-key tokens are verified against the auth server inside the function.
 verify_jwt = false

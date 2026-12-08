@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 
 interface ExplanationCache {
   [reference: string]: string;
@@ -25,7 +25,7 @@ export const useVerseExplanation = (language: 'en' | 'pt') => {
     setError(null);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'verse-explanation',
           text: verseText,

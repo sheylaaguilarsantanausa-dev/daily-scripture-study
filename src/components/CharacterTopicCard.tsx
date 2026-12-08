@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Loader2, BookOpen } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 
 interface CharacterTopic {
   title: string;
@@ -37,7 +37,7 @@ const CharacterTopicCard = ({ topic, characterName, language }: CharacterTopicCa
     setExpanded(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'deep-study',
           characterName,

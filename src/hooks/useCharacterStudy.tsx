@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { bibleCharacters, BibleCharacter } from '@/data/bibleCharacters';
 import { useProfile } from './useProfile';
 
@@ -58,7 +58,7 @@ export const useCharacterStudy = () => {
 
     try {
       // Use the AI edge function to get character verses and biography
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'character-verses',
           characterName: character.name,
@@ -94,7 +94,7 @@ export const useCharacterStudy = () => {
   const fetchApocryphalInfo = useCallback(async (characterName: string) => {
     setApocryphalLoading(true);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'apocryphal-character',
           characterName,

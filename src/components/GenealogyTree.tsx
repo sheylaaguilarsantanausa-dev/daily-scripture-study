@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Users, ChevronDown, ChevronUp, Loader2, User, Crown, Heart, Baby } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 
 interface FamilyMember {
   name: string;
@@ -135,7 +135,7 @@ const GenealogyTree = ({ genealogy, characterName, language, loading }: Genealog
     setLoadingStory(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('bible-ai', {
+      const { data, error } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'family-member-story',
           memberName: member.name,

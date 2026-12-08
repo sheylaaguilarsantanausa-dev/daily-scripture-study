@@ -82,7 +82,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
       utterance.pitch = 1;
 
       // Track word boundaries using timing estimation
-      let wordTimer: NodeJS.Timeout | null = null;
+      let wordTimer: ReturnType<typeof setInterval> | null = null;
       const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
       
       utterance.onstart = () => {
@@ -187,7 +187,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
             utterance.rate = clampedSpeed;
             utterance.pitch = 1;
 
-            let wordTimer: NodeJS.Timeout | null = null;
+            let wordTimer: ReturnType<typeof setInterval> | null = null;
             const avgWordDuration = ((verse.text.length / words.length) * 60) / clampedSpeed;
 
             utterance.onstart = () => {
@@ -258,7 +258,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
           utterance.rate = speedRef.current;
           utterance.pitch = 1;
 
-          let wordTimer: NodeJS.Timeout | null = null;
+          let wordTimer: ReturnType<typeof setInterval> | null = null;
           const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
 
           utterance.onstart = () => {
@@ -332,7 +332,7 @@ export const useBibleReaderEnhanced = ({ language }: UseBibleReaderEnhancedProps
       utterance.rate = speedRef.current;
       utterance.pitch = 1;
 
-      let wordTimer: NodeJS.Timeout | null = null;
+      let wordTimer: ReturnType<typeof setInterval> | null = null;
       const avgWordDuration = ((verse.text.length / words.length) * 60) / speedRef.current;
       
       utterance.onstart = () => {

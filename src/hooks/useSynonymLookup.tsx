@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 
 interface BibleReference {
   reference: string;
@@ -27,7 +27,7 @@ export const useSynonymLookup = (language: 'en' | 'pt') => {
     setResult(null);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'synonym-lookup',
           word: word.toLowerCase().replace(/[^\w\s]/gi, ''),

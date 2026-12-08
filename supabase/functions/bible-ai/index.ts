@@ -1,20 +1,67 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
+import { authorizeRequest, reserveRequest, dailyLimitMessage } from './access.ts';
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const shortText = z.string().max(1000).optional();
+const requestSchema = z.object({
+  type: z.enum(['summary', 'characters', 'character-verses', 'deep-study', 'family-member-story', 'apocryphal-content', 'apocryphal-summary', 'apocryphal-search', 'apocryphal-character', 'synonym-lookup', 'bible-search', 'verse-passage', 'bible-story', 'verse-explanation', 'verse-qa']),
+  language: z.enum(['en', 'pt']).default('en'),
+  text: z.string().max(200000).optional(), reference: shortText,
+  characterName: shortText, searchTerms: shortText, topicTitle: shortText,
+  topicSummary: z.string().max(10000).optional(), memberName: shortText,
+  relationship: shortText, mainCharacter: shortText, bookId: shortText,
+  bookName: shortText, word: shortText, question: z.string().max(10000).optional(),
+});
 
-serve(async (req) => {
+const jsonResponse = (body: unknown, status: number) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+});
+
+export const handler = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName, word, question } = await req.json();
+    const url = Deno.env.get('SUPABASE_URL');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !anonKey || !serviceKey) return jsonResponse({ error: 'AI service is temporarily unavailable.' }, 503);
+    const auth = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const access = {
+      verifyUser: async (token: string) => {
+        if (token === anonKey || token === serviceKey) return null;
+        const { data, error } = await auth.auth.getUser(token);
+        return !error && data.user?.role === 'authenticated' ? data.user.id : null;
+      },
+      reserve: async (userId: string) => {
+        const { data, error } = await admin.rpc('reserve_bible_ai_request', { p_user_id: userId });
+        if (error) throw error;
+        return data === true;
+      },
+    };
+    const userId = await authorizeRequest(req.headers.get('Authorization'), access);
+    if (!userId) return jsonResponse({ error: 'Please sign in to use AI study tools.' }, 401);
+    if (req.method !== 'POST') return jsonResponse({ error: 'Use POST for Bible study requests.' }, 405);
+    const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return jsonResponse({ error: 'Invalid Bible study request.', details: parsed.error.flatten().fieldErrors }, 400);
+    const { type, text, reference, language, characterName, searchTerms, topicTitle, topicSummary, memberName, relationship, mainCharacter, bookId, bookName, word, question } = parsed.data;
+    if (type === 'verse-passage') {
+      const passage = z.object({ book: z.string().min(1).max(100), chapter: z.number().int().min(1).max(150), verseStart: z.number().int().min(1).max(176), verseEnd: z.number().int().min(1).max(176).optional() });
+      let passageInput: unknown;
+      try { passageInput = JSON.parse(text || 'null'); } catch { return jsonResponse({ error: 'Invalid passage reference.' }, 400); }
+      if (!passage.safeParse(passageInput).success) return jsonResponse({ error: 'Invalid passage reference.' }, 400);
+    }
+    if (!await reserveRequest(type, userId, access)) {
+      const { data: profile } = await admin.from('profiles').select('preferred_language').eq('id', userId).maybeSingle();
+      return jsonResponse({ error: dailyLimitMessage(profile?.preferred_language || language), code: 'DAILY_AI_LIMIT', limit: 20 }, 429);
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
-    if (!LOVABLE_API_KEY) {
+    if (type !== 'verse-passage' && !LOVABLE_API_KEY) {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
@@ -886,7 +933,9 @@ ${versesText}`;
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+};
+
+if (import.meta.main) serve(handler);
 
 // Helper handler moved inside main serve function - adding synonym lookup type
 // This will be inserted before the default handling

@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, Loader2, BookOpen, Volume2, VolumeX, Pause, Play, ChevronDown, ChevronUp, X } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeBibleAI } from '@/lib/bibleAI';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 interface SearchResult {
@@ -56,7 +56,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     setPassageData(null);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'bible-search',
           searchTerms: query,
@@ -71,7 +71,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
       setSummary(data.summary || '');
     } catch (err) {
       console.error('Bible search error:', err);
-      setError(language === 'en' 
+      setError(err instanceof Error ? err.message : language === 'en' 
         ? 'Failed to search. Please try again.' 
         : 'Falha na pesquisa. Tente novamente.');
     } finally {
@@ -98,7 +98,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     setLoadingPassage(true);
 
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('bible-ai', {
+      const { data, error: fnError } = await invokeBibleAI('bible-ai', {
         body: {
           type: 'verse-passage',
           text: JSON.stringify({
