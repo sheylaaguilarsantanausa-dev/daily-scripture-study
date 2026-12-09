@@ -413,7 +413,7 @@ export const chronologicalPlan: DailyReading[] = [
   // 1, 2, 3 John
   { day: 348, reference: { en: "1 John 1-3", pt: "1 João 1-3" }, book: "1 John", chapters: [1, 2, 3] },
   { day: 349, reference: { en: "1 John 4-5", pt: "1 João 4-5" }, book: "1 John", chapters: [4, 5] },
-  { day: 350, reference: { en: "2 John, 3 John", pt: "2 João, 3 João" }, book: "2 John", chapters: [1] },
+  { day: 350, reference: { en: "2 John, 3 John", pt: "2 João, 3 João" }, book: "2 John", chapters: [1], passages: [{ book: "2 John", chapters: [1] }, { book: "3 John", chapters: [1] }] },
   // Revelation
   { day: 351, reference: { en: "Revelation 1-3", pt: "Apocalipse 1-3" }, book: "Revelation", chapters: [1, 2, 3] },
   { day: 352, reference: { en: "Revelation 4-6", pt: "Apocalipse 4-6" }, book: "Revelation", chapters: [4, 5, 6] },
@@ -425,8 +425,8 @@ export const chronologicalPlan: DailyReading[] = [
   // Catch-up/review days
   { day: 358, reference: { en: "Genesis 1-3 (Review)", pt: "Gênesis 1-3 (Revisão)" }, book: "Genesis", chapters: [1, 2, 3] },
   { day: 359, reference: { en: "Psalm 23, 91, 121", pt: "Salmos 23, 91, 121" }, book: "Psalms", chapters: [23, 91, 121] },
-  { day: 360, reference: { en: "Isaiah 53, John 3", pt: "Isaías 53, João 3" }, book: "Isaiah", chapters: [53] },
-  { day: 361, reference: { en: "Romans 8, 1 Corinthians 13", pt: "Romanos 8, 1 Coríntios 13" }, book: "Romans", chapters: [8] },
+  { day: 360, reference: { en: "Isaiah 53, John 3", pt: "Isaías 53, João 3" }, book: "Isaiah", chapters: [53], passages: [{ book: "Isaiah", chapters: [53] }, { book: "John", chapters: [3] }] },
+  { day: 361, reference: { en: "Romans 8, 1 Corinthians 13", pt: "Romanos 8, 1 Coríntios 13" }, book: "Romans", chapters: [8], passages: [{ book: "Romans", chapters: [8] }, { book: "1 Corinthians", chapters: [13] }] },
   { day: 362, reference: { en: "Hebrews 11", pt: "Hebreus 11" }, book: "Hebrews", chapters: [11] },
   { day: 363, reference: { en: "Philippians 2-4", pt: "Filipenses 2-4" }, book: "Philippians", chapters: [2, 3, 4] },
   { day: 364, reference: { en: "Matthew 5-7 (Review)", pt: "Mateus 5-7 (Revisão)" }, book: "Matthew", chapters: [5, 6, 7] },

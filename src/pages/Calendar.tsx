@@ -2,14 +2,14 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useProfile } from '@/hooks/useProfile';
-import { getReadingForDay } from '@/data/readingPlan';
+import { getSelectedReading } from '@/data/selectedReadingPlan';
 import { ArrowLeft, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const Calendar = () => {
   const navigate = useNavigate();
   const { isCompleted } = useReadingProgress();
-  const { language } = useProfile();
+  const { language, readingPlanType } = useProfile();
 
   const today = new Date();
   const startOfYear = new Date(today.getFullYear(), 0, 1);
@@ -54,7 +54,7 @@ const Calendar = () => {
                   const dayNumber = month.start + i;
                   if (dayNumber > 365) return null;
                   
-                  const reading = getReadingForDay(dayNumber);
+                   const reading = getSelectedReading(dayNumber, readingPlanType);
                   const completed = isCompleted(dayNumber);
                   const isToday = dayNumber === todaysDayNumber;
 

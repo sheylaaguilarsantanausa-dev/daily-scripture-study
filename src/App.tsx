@@ -12,6 +12,7 @@ import Settings from "./pages/Settings";
 import Stats from "./pages/Stats";
 import CharacterStudy from "./pages/CharacterStudy";
 import NotFound from "./pages/NotFound";
+import BibleTranslationCredit from './components/BibleTranslationCredit';
 
 const queryClient = new QueryClient();
 
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/character-study" element={<CharacterStudy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <BibleTranslationCredit />
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

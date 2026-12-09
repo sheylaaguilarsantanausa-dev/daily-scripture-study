@@ -118,7 +118,7 @@ const Settings = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">English (KJV)</SelectItem>
-                  <SelectItem value="pt">Português (Almeida)</SelectItem>
+                  <SelectItem value="pt">Português (Bíblia Livre)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

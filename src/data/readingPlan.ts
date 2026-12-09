@@ -1,4 +1,9 @@
 // 365-day Bible reading plan - Genesis to Revelation
+export interface ReadingPassage {
+  book: string;
+  chapters: number[];
+}
+
 export interface DailyReading {
   day: number;
   reference: {
@@ -7,6 +12,7 @@ export interface DailyReading {
   };
   book: string;
   chapters: number[];
+  passages?: ReadingPassage[];
 }
 
 // This is a simplified reading plan dividing the Bible into 365 daily readings

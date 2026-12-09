@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { authorizeRequest, reserveRequest, dailyLimitMessage } from './access.ts';
+import { apiBookId } from '../_shared/bibleSource.ts';
 
 const shortText = z.string().max(1000).optional();
 const requestSchema = z.object({
@@ -229,8 +230,8 @@ export const handler = async (req: Request) => {
       for (const ref of verseRefs.slice(0, 15)) { // Limit to 15 to avoid too many requests
         try {
           const verseRef = `${ref.book} ${ref.chapter}:${ref.verse}`;
-          const translation = language === "pt" ? "?translation=almeida" : "";
-          const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+          const translation = language === "pt" ? "?translation=blivre" : "?translation=kjv";
+          const apiUrl = `${bibleApiBase}/${encodeURIComponent(`${apiBookId(ref.book)} ${ref.chapter}:${ref.verse}`)}${translation}`;
           
           const verseResponse = await fetch(apiUrl);
           if (verseResponse.ok) {
@@ -620,8 +621,8 @@ export const handler = async (req: Request) => {
       for (const ref of verseRefs.slice(0, 10)) {
         try {
           const verseRef = `${ref.book} ${ref.chapter}:${ref.verse}`;
-          const translation = language === "pt" ? "?translation=almeida" : "";
-          const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+          const translation = language === "pt" ? "?translation=blivre" : "?translation=kjv";
+          const apiUrl = `${bibleApiBase}/${encodeURIComponent(`${apiBookId(ref.book)} ${ref.chapter}:${ref.verse}`)}${translation}`;
           
           const verseResponse = await fetch(apiUrl);
           if (verseResponse.ok) {
@@ -661,14 +662,14 @@ export const handler = async (req: Request) => {
       console.log(`Verse passage request for: ${book} ${chapter}:${verseStart}-${verseEnd}`);
 
       const bibleApiBase = "https://bible-api.com";
-      const translation = language === "pt" ? "?translation=almeida" : "";
+      const translation = language === "pt" ? "?translation=blivre" : "?translation=kjv";
       
       // Fetch surrounding verses (5 before and 5 after, or the requested range)
       const startVerse = Math.max(1, (verseStart || 1) - 5);
       const endVerse = (verseEnd || verseStart || 1) + 5;
       
       const verseRef = `${book} ${chapter}:${startVerse}-${endVerse}`;
-      const apiUrl = `${bibleApiBase}/${encodeURIComponent(verseRef)}${translation}`;
+      const apiUrl = `${bibleApiBase}/${encodeURIComponent(`${apiBookId(book)} ${chapter}:${startVerse}-${endVerse}`)}${translation}`;
       
       try {
         const passageResponse = await fetch(apiUrl);
@@ -696,7 +697,7 @@ export const handler = async (req: Request) => {
         }
       } catch (e) {
         console.error("Verse passage error:", e);
-        return new Response(JSON.stringify({ error: "Failed to load passage" }), {
+        return new Response(JSON.stringify({ error: language === "pt" ? "Não foi possível carregar o texto bíblico. Tente novamente." : "Unable to load Bible text. Please try again." }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

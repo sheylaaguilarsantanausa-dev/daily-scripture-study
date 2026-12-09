@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useProfile } from '@/hooks/useProfile';
-import { getReadingForDay } from '@/data/readingPlan';
+import { getSelectedReading } from '@/data/selectedReadingPlan';
 import { BookOpen, Flame, Target, Calendar, Settings, LogOut, GraduationCap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import AdditionalStudies from '@/components/AdditionalStudies';
@@ -14,7 +14,8 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const { getProgress, getStreak, isCompleted, loading } = useReadingProgress();
-  const { language } = useProfile();
+  const { language, readingPlanType } = useProfile();
+  const getReadingForDay = (day: number) => getSelectedReading(day, readingPlanType);
   
   const today = new Date();
   const startOfYear = new Date(today.getFullYear(), 0, 1);

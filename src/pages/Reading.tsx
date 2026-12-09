@@ -23,6 +23,7 @@ import { WordLookupHistory } from '@/components/WordLookupHistory';
 import { VerseQA } from '@/components/VerseQA';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
+import { getSelectedReading, getReadingPassages } from '@/data/selectedReadingPlan';
 import { ArrowLeft, ArrowRight, Check, Save, BookOpen, StickyNote, Loader2, Heart, Sparkles, Volume2, Pause, Play, Square, Highlighter, Gauge, FileText, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -59,14 +60,12 @@ const Reading = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   // Get the correct reading plan
-  const plan = readingPlanType === 'chronological' ? chronologicalPlan : readingPlan;
-  const reading = plan.find(r => r.day === dayNumber);
+  const reading = getSelectedReading(dayNumber, readingPlanType);
   const completed = isCompleted(dayNumber);
 
   // Fetch Bible text
-  const { chapters: bibleChapters, loading: bibleLoading, error: bibleError } = useBibleText(
-    reading?.book || '',
-    reading?.chapters || [],
+  const { chapters: bibleChapters, loading: bibleLoading, error: bibleError, retry } = useBibleText(
+    getReadingPassages(reading),
     language
   );
 
@@ -99,7 +98,7 @@ const Reading = () => {
       chapter.verses.forEach(verse => {
         verses.push({
           text: verse.text,
-          reference: `${reading?.book} ${chapter.chapter}:${verse.verse}`,
+          reference: `${chapter.book} ${chapter.chapter}:${verse.verse}`,
           globalIndex: globalIdx++
         });
       });
@@ -241,8 +240,8 @@ const Reading = () => {
     }
   };
 
-  const handleToggleFavorite = async (chapter: number, verse: number, text: string) => {
-    const reference = `${reading?.book} ${chapter}:${verse}`;
+  const handleToggleFavorite = async (book: string, chapter: number, verse: number, text: string) => {
+    const reference = `${book} ${chapter}:${verse}`;
     const existingId = getFavoriteId(reference);
     
     if (existingId) {
@@ -527,29 +526,23 @@ const Reading = () => {
                 </span>
               </div>
             ) : bibleError ? (
-              <div className="prose dark:prose-invert max-w-none">
-                <p className="text-lg leading-relaxed text-muted-foreground">
-                  {language === 'en' ? (
-                    <>
-                      Unable to load Bible text. Please open your Bible to <strong>{reading.reference.en}</strong> and read today's passage.
-                    </>
-                  ) : (
-                    <>
-                      Não foi possível carregar o texto bíblico. Por favor, abra sua Bíblia em <strong>{reading.reference.pt}</strong> e leia a passagem de hoje.
-                    </>
-                  )}
-                </p>
+              <div role="alert" className="space-y-4">
+                <p className="text-lg leading-relaxed text-muted-foreground">{bibleError}</p>
+                <Button variant="outline" onClick={retry}>
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  {language === 'pt' ? 'Tentar novamente' : 'Try again'}
+                </Button>
               </div>
             ) : (
               <div className="space-y-1">
                 {bibleChapters.map((chapter) => (
-                  <div key={chapter.chapter} className="mb-8">
+                  <div key={`${chapter.book}-${chapter.chapter}`} className="mb-8">
                     <h3 className="text-xl font-bold mb-4 text-primary">
-                      {reading.book} {chapter.chapter}
+                      {chapter.bookName} {chapter.chapter}
                     </h3>
                     <div className="text-lg leading-relaxed space-y-1">
                       {chapter.verses.map((verse) => {
-                        const reference = `${reading.book} ${chapter.chapter}:${verse.verse}`;
+                        const reference = `${chapter.book} ${chapter.chapter}:${verse.verse}`;
                         const verseGlobalIndex = verseIndexMap.get(reference) ?? -1;
                         const isCurrentlyReading = isReading && currentVerseIndex === verseGlobalIndex;
                         
@@ -564,7 +557,7 @@ const Reading = () => {
                             isFavorite={isFavorite(reference)}
                             isHighlighted={isHighlighted(reference)}
                             highlightClass={getHighlightClass(reference)}
-                            onToggleFavorite={() => handleToggleFavorite(chapter.chapter, verse.verse, verse.text)}
+                            onToggleFavorite={() => handleToggleFavorite(chapter.book, chapter.chapter, verse.verse, verse.text)}
                             onToggleHighlight={() => toggleHighlight(reference)}
                             onWordClick={handleWordClick}
                             onReferenceClick={handleReferenceClick}
