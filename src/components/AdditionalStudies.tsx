@@ -6,12 +6,13 @@ import { Label } from '@/components/ui/label';
 import { User, BookOpen, ScrollText } from 'lucide-react';
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
-import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCategory } from '@/data/bibleCharacters';
+import { bibleCharacters, getCharactersByCategory, categoryLabels, CharacterCategory, getCharacterName } from '@/data/bibleCharacters';
 import { apocryphalBooks, categoryNames } from '@/data/apocryphalBooks';
 import ApocryphalCard from './ApocryphalCard';
 import ApocryphalSearch from './ApocryphalSearch';
 import BibleStories from './BibleStories';
 import BibleSearch from './BibleSearch';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 const AdditionalStudies = () => {
   const navigate = useNavigate();
@@ -31,25 +32,31 @@ const AdditionalStudies = () => {
         title: language === 'en' ? 'Character study selected' : 'Estudo de personagem selecionado',
         description: language === 'en' 
           ? `Study the life of ${character?.name}`
-          : `Estude a vida de ${character?.name}`
+          : `Estude a vida de ${character ? getCharacterName(character, language) : ""}`
       });
     }
   };
 
   return (
-    <div className="space-y-6">
+    <Tabs defaultValue="search" className="space-y-4">
+      <TabsList className="grid grid-cols-3 w-full">
+        <TabsTrigger value="search">{language === 'pt' ? 'Buscar' : 'Search'}</TabsTrigger>
+        <TabsTrigger value="characters">{language === 'pt' ? 'Personagens' : 'Characters'}</TabsTrigger>
+        <TabsTrigger value="apocrypha">{language === 'pt' ? 'Apócrifos' : 'Apocrypha'}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="search" className="space-y-4">
       {/* Bible Search */}
       <BibleSearch language={language} />
 
       {/* Bible Stories */}
       <BibleStories language={language} />
 
-      {/* Apocryphal Search */}
-      <ApocryphalSearch language={language} />
+      </TabsContent>
+      <TabsContent value="characters">
 
       {/* Character Study Section */}
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4">
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
             {language === 'en' ? 'Character Study' : 'Estudo de Personagem'}
@@ -60,7 +67,7 @@ const AdditionalStudies = () => {
               : 'Estude a vida de personagens bíblicos através de versículos-chave e tópicos aprofundados'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0">
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="character">
@@ -84,7 +91,7 @@ const AdditionalStudies = () => {
                         </div>
                         {chars.map((char) => (
                           <SelectItem key={char.id} value={char.id}>
-                            {char.name}
+                            {getCharacterName(char, language)}
                           </SelectItem>
                         ))}
                       </div>
@@ -108,9 +115,12 @@ const AdditionalStudies = () => {
         </CardContent>
       </Card>
 
+      </TabsContent>
+      <TabsContent value="apocrypha" className="space-y-4">
+      <ApocryphalSearch language={language} />
       {/* Ancient Apocryphal Section */}
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4">
           <CardTitle className="flex items-center gap-2">
             <ScrollText className="h-5 w-5" />
             {categoryNames.ancient[language]}
@@ -121,7 +131,7 @@ const AdditionalStudies = () => {
               : 'Escritos judaicos antigos não incluídos no cânone protestante'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0">
           <div className="grid gap-3 md:grid-cols-2">
             {ancientApocryphal.map(book => (
               <ApocryphalCard key={book.id} book={book} language={language} />
@@ -132,7 +142,7 @@ const AdditionalStudies = () => {
 
       {/* Apocryphal Gospels Section */}
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4">
           <CardTitle className="flex items-center gap-2">
             <BookOpen className="h-5 w-5" />
             {categoryNames.gospel[language]}
@@ -143,7 +153,7 @@ const AdditionalStudies = () => {
               : 'Escritos cristãos primitivos sobre Jesus não incluídos no Novo Testamento'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0">
           <div className="grid gap-3 md:grid-cols-2">
             {gospelApocryphal.map(book => (
               <ApocryphalCard key={book.id} book={book} language={language} />
@@ -151,7 +161,8 @@ const AdditionalStudies = () => {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </TabsContent>
+    </Tabs>
   );
 };
 

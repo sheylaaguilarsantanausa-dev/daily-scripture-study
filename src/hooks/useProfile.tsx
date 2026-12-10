@@ -38,6 +38,7 @@ export const useProfile = () => {
 
       if (error) throw error;
       if (data) {
+        localStorage.setItem('bible-language', data.preferred_language);
         setProfile({
           id: data.id,
           preferred_language: data.preferred_language as Language,
@@ -62,6 +63,7 @@ export const useProfile = () => {
         .eq('id', user.id);
 
       if (error) throw error;
+      localStorage.setItem('bible-language', language);
       setProfile(prev => prev ? { ...prev, preferred_language: language } : null);
     } catch (error) {
       console.error('Error updating language:', error);

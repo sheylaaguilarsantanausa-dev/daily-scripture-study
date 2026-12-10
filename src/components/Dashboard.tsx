@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useProfile } from '@/hooks/useProfile';
-import { getSelectedReading } from '@/data/selectedReadingPlan';
+import { getSelectedReading, getNextReadingDay } from '@/data/selectedReadingPlan';
 import { BookOpen, Flame, Target, Calendar, Settings, LogOut, GraduationCap } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import AdditionalStudies from '@/components/AdditionalStudies';
@@ -13,15 +13,11 @@ import AdditionalStudies from '@/components/AdditionalStudies';
 const Dashboard = () => {
   const navigate = useNavigate();
   const { signOut } = useAuth();
-  const { getProgress, getStreak, isCompleted, loading } = useReadingProgress();
+  const { getProgress, getStreak, isCompleted, completedDays, loading } = useReadingProgress();
   const { language, readingPlanType } = useProfile();
   const getReadingForDay = (day: number) => getSelectedReading(day, readingPlanType);
   
-  const today = new Date();
-  const startOfYear = new Date(today.getFullYear(), 0, 1);
-  const currentDayOfYear = Math.ceil((today.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
-  const todaysDayNumber = Math.min(currentDayOfYear, 365);
-  
+  const todaysDayNumber = getNextReadingDay(completedDays);
   const todaysReading = getReadingForDay(todaysDayNumber);
   const progress = getProgress();
   const streak = getStreak();
@@ -46,7 +42,7 @@ const Dashboard = () => {
             <div className="bg-primary/10 p-2 rounded-lg">
               <BookOpen className="h-6 w-6 text-primary" />
             </div>
-            <h1 className="text-xl font-bold">Bible Reading Plan</h1>
+            <h1 className="text-xl font-bold">{language === 'en' ? 'Bible Reading Plan' : 'Jornada Bíblica'}</h1>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => navigate('/settings')}>
@@ -72,7 +68,7 @@ const Dashboard = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="reading" className="space-y-6">
+          <TabsContent value="reading" className="space-y-4">
             {/* Today's Reading Card */}
             <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
               <CardHeader>
@@ -97,19 +93,17 @@ const Dashboard = () => {
                       ? (language === 'en' ? 'Read Again' : 'Ler Novamente') 
                       : (language === 'en' ? 'Start Reading' : 'Iniciar Leitura')}
                   </Button>
-                  <Button variant="outline" onClick={() => navigate('/calendar')}>
-                    {language === 'en' ? 'View Calendar' : 'Ver Calendário'}
-                  </Button>
+
                 </div>
               </CardContent>
             </Card>
 
             {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {/* Progress Card */}
               <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between mb-4">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <Target className="h-5 w-5 text-primary" />
                       <span className="font-medium">{language === 'en' ? 'Progress' : 'Progresso'}</span>
@@ -125,12 +119,12 @@ const Dashboard = () => {
 
               {/* Streak Card */}
               <Card>
-                <CardContent className="pt-6">
+                <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Flame className="h-5 w-5 text-orange-500" />
                     <span className="font-medium">{language === 'en' ? 'Current Streak' : 'Sequência Atual'}</span>
                   </div>
-                  <div className="text-3xl font-bold">{streak}</div>
+                  <div className="text-2xl font-bold">{streak}</div>
                   <p className="text-sm text-muted-foreground">
                     {streak === 1 
                       ? (language === 'en' ? 'day' : 'dia') 
@@ -141,7 +135,7 @@ const Dashboard = () => {
 
               {/* Continue Reading Card */}
               <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/read/${nextUnreadDay}`)}>
-                <CardContent className="pt-6">
+                <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <BookOpen className="h-5 w-5 text-primary" />
                     <span className="font-medium">{language === 'en' ? 'Continue Reading' : 'Continuar Leitura'}</span>
@@ -160,7 +154,7 @@ const Dashboard = () => {
             <div className="grid grid-cols-2 gap-4">
               <Button 
                 variant="outline" 
-                className="h-auto py-4 flex flex-col gap-2"
+                className="h-auto py-3 flex items-center gap-2"
                 onClick={() => navigate('/calendar')}
               >
                 <Calendar className="h-6 w-6" />
@@ -168,7 +162,7 @@ const Dashboard = () => {
               </Button>
               <Button 
                 variant="outline" 
-                className="h-auto py-4 flex flex-col gap-2"
+                className="h-auto py-3 flex items-center gap-2"
                 onClick={() => navigate('/stats')}
               >
                 <Target className="h-6 w-6" />

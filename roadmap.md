@@ -11,3 +11,8 @@
 - [x] Add phone home-screen metadata and icons without offline caching.
 - [x] Verify draft behavior locally with mocked model responses; do not publish, accept, or deploy to live.
 - Actual iOS/Android installation and live model responses remain unverified because this draft must not be published or deployed.
+# Usabilidade e português — sem publicar
+- [ ] Traduzir as telas e dados solicitados.
+- [ ] Começar no Dia 1 e melhorar calendário e início.
+- [ ] Reorganizar leitura e estudos.
+- [ ] Adicionar recuperação de senha e verificar testes.

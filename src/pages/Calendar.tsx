@@ -1,108 +1,53 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useReadingProgress } from '@/hooks/useReadingProgress';
 import { useProfile } from '@/hooks/useProfile';
-import { getSelectedReading } from '@/data/selectedReadingPlan';
-import { ArrowLeft, Check } from 'lucide-react';
+import { getSelectedReading, getCalendarMonth } from '@/data/selectedReadingPlan';
+import { ArrowLeft, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const Calendar = () => {
   const navigate = useNavigate();
   const { isCompleted } = useReadingProgress();
   const { language, readingPlanType } = useProfile();
-
   const today = new Date();
-  const startOfYear = new Date(today.getFullYear(), 0, 1);
-  const currentDayOfYear = Math.ceil((today.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
-  const todaysDayNumber = Math.min(currentDayOfYear, 365);
-
-  // Group days by month (approximately)
-  const months = [
-    { name: 'January', days: 31, start: 1 },
-    { name: 'February', days: 28, start: 32 },
-    { name: 'March', days: 31, start: 60 },
-    { name: 'April', days: 30, start: 91 },
-    { name: 'May', days: 31, start: 121 },
-    { name: 'June', days: 30, start: 152 },
-    { name: 'July', days: 31, start: 182 },
-    { name: 'August', days: 31, start: 213 },
-    { name: 'September', days: 30, start: 244 },
-    { name: 'October', days: 31, start: 274 },
-    { name: 'November', days: 30, start: 305 },
-    { name: 'December', days: 31, start: 335 },
-  ];
-
+  const [month, setMonth] = useState(today.getMonth());
+  const year = today.getFullYear();
+  const locale = language === 'pt' ? 'pt-BR' : 'en-US';
+  const monthData = getCalendarMonth(year, month);
+  const weekdays = language === 'pt' ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-900 dark:to-slate-800">
-      {/* Header */}
-      <header className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm shadow-sm sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-xl font-bold">Reading Calendar</h1>
+    <div className="min-h-screen bg-background">
+      <header className="border-b sticky top-0 bg-background z-10">
+        <div className="max-w-2xl mx-auto p-4 flex items-center gap-3">
+          <Button variant="ghost" size="icon" aria-label={language === 'pt' ? 'Voltar' : 'Back'} onClick={() => navigate('/')}><ArrowLeft className="h-5 w-5" /></Button>
+          <h1 className="text-xl font-bold">{language === 'pt' ? 'Calendário de Leitura' : 'Reading Calendar'}</h1>
         </div>
       </header>
-
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {months.map((month) => (
-            <div key={month.name} className="bg-white dark:bg-slate-800 rounded-lg shadow-sm p-4">
-              <h2 className="font-semibold text-lg mb-3">{month.name}</h2>
-              <div className="grid grid-cols-7 gap-1">
-                {Array.from({ length: month.days }, (_, i) => {
-                  const dayNumber = month.start + i;
-                  if (dayNumber > 365) return null;
-                  
-                   const reading = getSelectedReading(dayNumber, readingPlanType);
-                  const completed = isCompleted(dayNumber);
-                  const isToday = dayNumber === todaysDayNumber;
-
-                  return (
-                    <button
-                      key={dayNumber}
-                      onClick={() => navigate(`/read/${dayNumber}`)}
-                      className={cn(
-                        "w-8 h-8 text-xs rounded-md flex items-center justify-center transition-colors relative",
-                        completed && "bg-green-500 text-white",
-                        !completed && "bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600",
-                        isToday && !completed && "ring-2 ring-primary ring-offset-1"
-                      )}
-                      title={reading?.reference[language]}
-                    >
-                      {completed ? (
-                        <Check className="h-3 w-3" />
-                      ) : (
-                        <span>{i + 1}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+      <main className="max-w-2xl mx-auto px-4 py-6">
+        <div className="flex items-center justify-between mb-6">
+          <Button variant="outline" size="icon" disabled={month === 0} aria-label={language === 'pt' ? 'Mês anterior' : 'Previous month'} onClick={() => setMonth(month - 1)}><ChevronLeft className="h-5 w-5" /></Button>
+          <h2 className="text-lg font-semibold capitalize">{new Date(year, month, 1).toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</h2>
+          <Button variant="outline" size="icon" disabled={month === 11} aria-label={language === 'pt' ? 'Próximo mês' : 'Next month'} onClick={() => setMonth(month + 1)}><ChevronRight className="h-5 w-5" /></Button>
         </div>
-
-        {/* Legend */}
-        <div className="mt-8 flex flex-wrap gap-4 justify-center text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-green-500 flex items-center justify-center">
-              <Check className="h-3 w-3 text-white" />
-            </div>
-            <span>Completed</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700 ring-2 ring-primary ring-offset-1"></div>
-            <span>Today</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded bg-slate-100 dark:bg-slate-700"></div>
-            <span>Not completed</span>
-          </div>
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+          {weekdays.map(day => <div key={day} className="text-center text-xs text-muted-foreground py-2">{day}</div>)}
+          {Array.from({ length: monthData.offset }, (_, i) => <div key={`empty-${i}`} />)}
+          {Array.from({ length: monthData.days }, (_, i) => {
+            const dayNumber = monthData.start + i;
+            if (dayNumber > 365) return <div key={dayNumber} />;
+            const reading = getSelectedReading(dayNumber, readingPlanType);
+            const completed = isCompleted(dayNumber);
+            const isToday = month === today.getMonth() && i + 1 === today.getDate();
+            return <Button key={dayNumber} variant={completed ? 'default' : 'outline'} onClick={() => navigate(`/read/${dayNumber}`)} title={reading?.reference[language]} aria-label={`${i + 1}, ${language === 'pt' ? 'Dia' : 'Day'} ${dayNumber}${completed ? (language === 'pt' ? ', concluído' : ', completed') : ''}`} className={cn('relative w-full h-auto aspect-square p-0', isToday && 'ring-2 ring-ring ring-offset-2')}>
+              <span>{i + 1}</span>{completed && <Check className="absolute bottom-1 right-1 h-3 w-3" />}
+            </Button>;
+          })}
         </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-4 text-sm text-muted-foreground"><span className="flex gap-1 items-center"><Check className="h-4 w-4" />{language === 'pt' ? 'Concluído' : 'Completed'}</span><span>{language === 'pt' ? 'Hoje: dia com contorno' : 'Today: outlined date'}</span></div>
       </main>
     </div>
   );
 };
-
 export default Calendar;

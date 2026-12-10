@@ -18,7 +18,7 @@ const Settings = () => {
   const handleLanguageChange = async (value: 'en' | 'pt') => {
     await updateLanguage(value);
     toast({
-      title: 'Language updated',
+      title: value === 'pt' ? 'Idioma atualizado' : 'Language updated',
       description: value === 'en' ? 'Bible text will now be in English' : 'O texto bíblico agora será em Português'
     });
   };
@@ -26,10 +26,10 @@ const Settings = () => {
   const handlePlanTypeChange = async (value: 'straight' | 'chronological') => {
     await updateReadingPlanType(value);
     toast({
-      title: 'Reading plan updated',
+      title: language === 'pt' ? 'Plano de leitura atualizado' : 'Reading plan updated',
       description: value === 'straight' 
-        ? 'Now reading straight through Genesis to Revelation' 
-        : 'Now reading in chronological order'
+        ? (language === 'pt' ? 'Leitura sequencial de Gênesis a Apocalipse' : 'Now reading straight through Genesis to Revelation') 
+        : (language === 'pt' ? 'Leitura em ordem cronológica' : 'Now reading in chronological order')
     });
   };
 
@@ -94,7 +94,7 @@ const Settings = () => {
         </Card>
 
        {/* Book Order List */}
-       <BookOrderList planType={readingPlanType} language={language} onBookClick={(day) => navigate(`/reading/${day}`)} />
+       <BookOrderList planType={readingPlanType} language={language} onBookClick={(day) => navigate(`/read/${day}`)} />
 
         {/* Language Settings */}
         <Card>

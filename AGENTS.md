@@ -6,3 +6,6 @@
 - Resolve daily readings through the selected-plan helper and explicit passage lists; retain each chapter's book identity so multi-book readings preserve audio and favorite references.
 - Load complete daily scripture through the cancellable Bible API loader; reject incomplete responses and allow retry rather than silently displaying partial readings.
 - Fetch full chapters through Bible API's data endpoint with canonical book IDs; reference lookup treats single-chapter books as individual verses.
+- Derive the next reading from unfinished plan days, not the civil date, so new readers start at the beginning.
+- Calendar month grids use real weekday offsets while linking dates to numbered plan days.
+- Localize character display names without changing canonical search identities.

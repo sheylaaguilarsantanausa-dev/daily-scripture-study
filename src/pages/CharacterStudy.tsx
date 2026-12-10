@@ -1,3 +1,4 @@
+import { getCharacterName } from '@/data/bibleCharacters';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -81,7 +82,7 @@ const CharacterStudy = () => {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">{selectedCharacter.name}</h1>
+            <h1 className="text-xl font-bold">{getCharacterName(selectedCharacter, language)}</h1>
             <p className="text-sm text-muted-foreground">
               {selectedCharacter.description[language]}
             </p>
@@ -95,7 +96,7 @@ const CharacterStudy = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              {language === 'en' ? 'About' : 'Sobre'} {selectedCharacter.name}
+              {language === 'en' ? 'About' : 'Sobre'} {getCharacterName(selectedCharacter, language)}
             </CardTitle>
             <CardDescription>
               {language === 'en' 
@@ -149,7 +150,7 @@ const CharacterStudy = () => {
                   <CharacterTopicCard
                     key={idx}
                     topic={topic}
-                    characterName={selectedCharacter.name}
+                    characterName={getCharacterName(selectedCharacter, language)}
                     language={language}
                   />
                 ))}
@@ -161,7 +162,7 @@ const CharacterStudy = () => {
         {/* Genealogy Tree */}
         <FamilyTreeDiagram
           genealogy={genealogy}
-          characterName={selectedCharacter.name}
+          characterName={getCharacterName(selectedCharacter, language)}
           language={language}
           loading={loading}
         />
@@ -175,8 +176,8 @@ const CharacterStudy = () => {
             </CardTitle>
             <CardDescription>
               {language === 'en' 
-                ? `Information about ${selectedCharacter.name} from apocryphal texts and ancient writings`
-                : `Informações sobre ${selectedCharacter.name} dos textos apócrifos e escritos antigos`}
+                ? `Information about ${getCharacterName(selectedCharacter, language)} from apocryphal texts and ancient writings`
+                : `Informações sobre ${getCharacterName(selectedCharacter, language)} dos textos apócrifos e escritos antigos`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -224,8 +225,8 @@ const CharacterStudy = () => {
             </CardTitle>
             <CardDescription>
               {language === 'en' 
-                ? `Important passages about ${selectedCharacter.name} in the Bible`
-                : `Passagens importantes sobre ${selectedCharacter.name} na Bíblia`}
+                ? `Important passages about ${getCharacterName(selectedCharacter, language)} in the Bible`
+                : `Passagens importantes sobre ${getCharacterName(selectedCharacter, language)} na Bíblia`}
             </CardDescription>
           </CardHeader>
           <CardContent>

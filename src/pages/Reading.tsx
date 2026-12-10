@@ -42,6 +42,7 @@ const Reading = () => {
   const { summary, loadingSummary, generateSummary, reset } = useBibleAI();
   const { isReading, isPaused, currentVerseIndex, currentWordIndex, isSupported, speed, readVerses, pause, resume, stop, changeSpeed, startFromVerse, getCurrentVerseIndex } = useBibleReaderEnhanced({ language });
   const { lastPosition, savePosition, clearPosition } = useReadingPosition();
+  const [showStudyTools, setShowStudyTools] = useState(false);
   const [showStudyNotes, setShowStudyNotes] = useState(false);
   const { loading: synonymLoading, result: synonymResult, lookupSynonym, clearResult } = useSynonymLookup(language);
   const { 
@@ -268,7 +269,7 @@ const Reading = () => {
   if (!reading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p>Reading not found for day {dayNumber}</p>
+        <p>{language === 'pt' ? 'Leitura não encontrada para o dia' : 'Reading not found for day'} {dayNumber}</p>
       </div>
     );
   }
@@ -283,7 +284,7 @@ const Reading = () => {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-bold">Day {dayNumber}</h1>
+              <h1 className="text-lg font-bold">{language === 'pt' ? 'Dia' : 'Day'} {dayNumber}</h1>
               <p className="text-sm text-muted-foreground">{reading.reference[language]}</p>
             </div>
           </div>
@@ -293,14 +294,95 @@ const Reading = () => {
             className={cn(completed && "bg-green-600 hover:bg-green-700")}
           >
             <Check className="h-4 w-4 mr-2" />
-            {completed ? (language === 'en' ? 'Completed' : 'Concluído') : (language === 'en' ? 'Mark Complete' : 'Marcar Concluído')}
+            {completed ? (language === 'en' ? 'Completed' : 'Concluído') : (language === 'en' ? 'Mark Complete' : 'Concluir')}
           </Button>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        <div className="flex gap-2">
+          {isSupported && <Button variant="outline" disabled={!fullText} onClick={isReading ? (isPaused ? resume : pause) : handleReadAloud}><Volume2 className="mr-2 h-4 w-4" />{language === 'pt' ? (isReading ? (isPaused ? 'Continuar' : 'Pausar') : 'Ouvir') : (isReading ? (isPaused ? 'Resume' : 'Pause') : 'Listen')}</Button>}
+          <Button variant={showStudyTools ? 'default' : 'outline'} aria-pressed={showStudyTools} onClick={() => setShowStudyTools(!showStudyTools)}><Sparkles className="mr-2 h-4 w-4" />{language === 'pt' ? 'Estudar' : 'Study'}</Button>
+        </div>
+        {/* Reading Content */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              {reading.reference[language]}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {bibleLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">
+                  {language === 'en' ? 'Loading Bible text...' : 'Carregando texto bíblico...'}
+                </span>
+              </div>
+            ) : bibleError ? (
+              <div role="alert" className="space-y-4">
+                <p className="text-lg leading-relaxed text-muted-foreground">{bibleError}</p>
+                <Button variant="outline" onClick={retry}>
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  {language === 'pt' ? 'Tentar novamente' : 'Try again'}
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {bibleChapters.map((chapter) => (
+                  <div key={`${chapter.book}-${chapter.chapter}`} className="mb-8">
+                    <h3 className="text-xl font-bold mb-4 text-primary">
+                      {chapter.bookName} {chapter.chapter}
+                    </h3>
+                    <div className="text-lg leading-relaxed space-y-1">
+                      {chapter.verses.map((verse) => {
+                        const reference = `${chapter.book} ${chapter.chapter}:${verse.verse}`;
+                        const verseGlobalIndex = verseIndexMap.get(reference) ?? -1;
+                        const isCurrentlyReading = isReading && currentVerseIndex === verseGlobalIndex;
+                        
+                        return (
+                          <InteractiveVerse
+                            key={verse.verse}
+                            verseNumber={verse.verse}
+                            text={verse.text}
+                            reference={reference}
+                            isCurrentlyReading={isCurrentlyReading}
+                            currentWordIndex={isCurrentlyReading ? currentWordIndex : -1}
+                            isFavorite={isFavorite(reference)}
+                            isHighlighted={isHighlighted(reference)}
+                            highlightClass={getHighlightClass(reference)}
+                            onToggleFavorite={() => handleToggleFavorite(chapter.book, chapter.chapter, verse.verse, verse.text)}
+                            onToggleHighlight={() => toggleHighlight(reference)}
+                            onWordClick={handleWordClick}
+                            onReferenceClick={handleReferenceClick}
+                            onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
+                            onPauseReading={pause}
+                            onResumeReading={resume}
+                            onExplainVerse={() => toggleExplanation(verse.text, reference)}
+                            isReadingActive={isReading}
+                            isPaused={isPaused}
+                            isExplaining={isExplainingVerse(reference)}
+                            verseExplanation={getExplanation(reference)}
+                            synonymLoading={synonymLoading}
+                            synonymResult={synonymResult}
+                            language={language}
+                            availableColors={availableColors}
+                            selectedColor={selectedColor}
+                            onColorChange={setSelectedColor}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* AI Tools */}
-        {!bibleLoading && !bibleError && fullText && (
+        {showStudyTools && !bibleLoading && !bibleError && fullText && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -509,83 +591,6 @@ const Reading = () => {
           />
         )}
 
-        {/* Reading Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
-              {reading.reference[language]}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {bibleLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                <span className="ml-2 text-muted-foreground">
-                  {language === 'en' ? 'Loading Bible text...' : 'Carregando texto bíblico...'}
-                </span>
-              </div>
-            ) : bibleError ? (
-              <div role="alert" className="space-y-4">
-                <p className="text-lg leading-relaxed text-muted-foreground">{bibleError}</p>
-                <Button variant="outline" onClick={retry}>
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  {language === 'pt' ? 'Tentar novamente' : 'Try again'}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {bibleChapters.map((chapter) => (
-                  <div key={`${chapter.book}-${chapter.chapter}`} className="mb-8">
-                    <h3 className="text-xl font-bold mb-4 text-primary">
-                      {chapter.bookName} {chapter.chapter}
-                    </h3>
-                    <div className="text-lg leading-relaxed space-y-1">
-                      {chapter.verses.map((verse) => {
-                        const reference = `${chapter.book} ${chapter.chapter}:${verse.verse}`;
-                        const verseGlobalIndex = verseIndexMap.get(reference) ?? -1;
-                        const isCurrentlyReading = isReading && currentVerseIndex === verseGlobalIndex;
-                        
-                        return (
-                          <InteractiveVerse
-                            key={verse.verse}
-                            verseNumber={verse.verse}
-                            text={verse.text}
-                            reference={reference}
-                            isCurrentlyReading={isCurrentlyReading}
-                            currentWordIndex={isCurrentlyReading ? currentWordIndex : -1}
-                            isFavorite={isFavorite(reference)}
-                            isHighlighted={isHighlighted(reference)}
-                            highlightClass={getHighlightClass(reference)}
-                            onToggleFavorite={() => handleToggleFavorite(chapter.book, chapter.chapter, verse.verse, verse.text)}
-                            onToggleHighlight={() => toggleHighlight(reference)}
-                            onWordClick={handleWordClick}
-                            onReferenceClick={handleReferenceClick}
-                            onStartReadingFromHere={() => handleStartFromVerse(verseGlobalIndex)}
-                            onPauseReading={pause}
-                            onResumeReading={resume}
-                            onExplainVerse={() => toggleExplanation(verse.text, reference)}
-                            isReadingActive={isReading}
-                            isPaused={isPaused}
-                            isExplaining={isExplainingVerse(reference)}
-                            verseExplanation={getExplanation(reference)}
-                            synonymLoading={synonymLoading}
-                            synonymResult={synonymResult}
-                            language={language}
-                            availableColors={availableColors}
-                            selectedColor={selectedColor}
-                            onColorChange={setSelectedColor}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
         {/* Favorites for this day */}
         {favorites.length > 0 && (
           <Card>
@@ -633,6 +638,7 @@ const Reading = () => {
           </CardContent>
         </Card>
 
+        <Button className="w-full" variant={completed ? 'secondary' : 'default'} onClick={handleToggleComplete}><Check className="mr-2 h-4 w-4" />{language === 'pt' ? (completed ? 'Concluído' : 'Concluir') : (completed ? 'Completed' : 'Complete')}</Button>
         {/* Navigation */}
         <div className="flex justify-between items-center pt-4">
           <Button
