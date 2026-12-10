@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
   public: {
     Tables: {
       ai_daily_usage: {
@@ -15,6 +20,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           request_count?: number
           usage_date?: string
@@ -36,6 +42,7 @@ export type Database = {
           verse_reference: string
           verse_text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_number: number
@@ -63,6 +70,7 @@ export type Database = {
           reading_plan_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           character_study?: string | null
           created_at?: string
@@ -90,6 +98,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -115,6 +124,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           day_number: number
@@ -270,4 +280,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
