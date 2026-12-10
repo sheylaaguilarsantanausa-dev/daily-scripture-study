@@ -191,5 +191,59 @@ Deno.serve({hostname:'127.0.0.1',port:8765},handler);
         finally:
             requests.delete(LOCAL+'/auth/v1/admin/users/'+other_id,headers=self.admin,timeout=20)
 
+    def test_09_expanded_passage_shows_error_and_retries_in_portuguese(self):
+        from playwright.sync_api import sync_playwright
+        email='ai-retry-'+uuid.uuid4().hex+'@example.com'
+        created=requests.post(LOCAL + '/auth/v1/admin/users',headers=self.admin,
+            json={'email':email,'password':self.password,'email_confirm':True},timeout=20)
+        self.assertEqual(created.status_code,200)
+        retry_id=created.json()['id']
+        updated=requests.patch(LOCAL+'/rest/v1/profiles?id=eq.'+retry_id,headers=self.admin,
+            json={'preferred_language':'pt'},timeout=20)
+        self.assertLess(updated.status_code,300)
+        passage_attempts=[]
+        try:
+            with sync_playwright() as p:
+                browser=p.chromium.launch(headless=True)
+                context=browser.new_context()
+                def respond(route):
+                    body=route.request.post_data_json
+                    if body['type']=='bible-search':
+                        route.fulfill(status=200,content_type='application/json',body=json.dumps({
+                            'summary':'Resumo simulado.',
+                            'verses':[{'reference':'Psalms 23:1','text':'O SENHOR é meu pastor, nada me faltará.','book':'Psalms','chapter':23,'verse':1,'context':'O cuidado de Deus.'}]
+                        }))
+                        return
+                    passage_attempts.append(body)
+                    if len(passage_attempts)==1:
+                        route.fulfill(status=500,content_type='application/json',body=json.dumps({'error':'Não foi possível carregar o texto bíblico. Tente novamente.'}))
+                        return
+                    route.fulfill(status=200,content_type='application/json',body=json.dumps({
+                        'reference':'Psalms 23:1-6','book':'Psalms','chapter':23,'originalVerse':1,
+                        'verses':[{'verse':1,'text':'O SENHOR é meu pastor, nada me faltará.','isHighlighted':True},
+                                  {'verse':2,'text':'Deitar-me faz em verdes pastos, guia-me mansamente a águas tranquilas.','isHighlighted':False}]
+                    }))
+                context.route('**/functions/v1/bible-ai',respond)
+                page=context.new_page()
+                page.goto('http://localhost:8080/auth',wait_until='domcontentloaded')
+                page.get_by_label('Email',exact=True).fill(email)
+                page.get_by_label('Password',exact=True).fill(self.password)
+                page.get_by_role('button',name='Sign In',exact=True).click()
+                page.wait_for_url('http://localhost:8080/')
+                page.get_by_role('tab').filter(has_text='Estudos').click()
+                search=page.get_by_placeholder('Pesquise tópicos, personagens, temas...')
+                search.fill('pastor')
+                search.press('Enter')
+                page.get_by_text('Psalms 23:1',exact=True).click()
+                page.get_by_text('Não foi possível carregar a passagem bíblica. Tente novamente.',exact=True).wait_for()
+                page.screenshot(path=str(TMP/'expanded-passage-error.png'))
+                page.get_by_role('button',name='Tentar novamente',exact=True).click()
+                page.get_by_text('Deitar-me faz em verdes pastos',exact=False).wait_for()
+                self.assertEqual(len(passage_attempts),2)
+                page.screenshot(path=str(TMP/'expanded-passage-retry-success.png'))
+                browser.close()
+        finally:
+            requests.delete(LOCAL + '/auth/v1/admin/users/'+retry_id,headers=self.admin,timeout=20)
+
 if __name__=='__main__':
     unittest.main()

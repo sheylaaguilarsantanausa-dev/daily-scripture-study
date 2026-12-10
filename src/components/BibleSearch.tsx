@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Loader2, BookOpen, Volume2, VolumeX, Pause, Play, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Search, Loader2, BookOpen, Volume2, VolumeX, Pause, Play, ChevronDown, ChevronUp, X, RotateCcw } from 'lucide-react';
 import { invokeBibleAI } from '@/lib/bibleAI';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
@@ -43,6 +43,8 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
   const [expandedVerse, setExpandedVerse] = useState<string | null>(null);
   const [passageData, setPassageData] = useState<PassageData | null>(null);
   const [loadingPassage, setLoadingPassage] = useState(false);
+  const [passageError, setPassageError] = useState('');
+  const [passageResult, setPassageResult] = useState<SearchResult | null>(null);
   const { speak, stop, pause, resume, isPaused, isSpeaking } = useTextToSpeech({ language: language as 'en' | 'pt' });
 
   const handleSearch = async () => {
@@ -54,6 +56,8 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     setSummary('');
     setExpandedVerse(null);
     setPassageData(null);
+    setPassageError('');
+    setPassageResult(null);
 
     try {
       const { data, error: fnError } = await invokeBibleAI('bible-ai', {
@@ -85,17 +89,9 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     }
   };
 
-  const handleVerseClick = async (result: SearchResult) => {
-    const verseKey = `${result.book}-${result.chapter}-${result.verse}`;
-    
-    if (expandedVerse === verseKey) {
-      setExpandedVerse(null);
-      setPassageData(null);
-      return;
-    }
-
-    setExpandedVerse(verseKey);
+  const loadPassage = async (result: SearchResult) => {
     setLoadingPassage(true);
+    setPassageError('');
 
     try {
       const { data, error: fnError } = await invokeBibleAI('bible-ai', {
@@ -118,9 +114,29 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
     } catch (err) {
       console.error('Failed to load passage:', err);
       setPassageData(null);
+      setPassageError(language === 'en'
+        ? 'Unable to load the Bible passage. Please try again.'
+        : 'Não foi possível carregar a passagem bíblica. Tente novamente.');
     } finally {
       setLoadingPassage(false);
     }
+  };
+
+  const handleVerseClick = (result: SearchResult) => {
+    const verseKey = `${result.book}-${result.chapter}-${result.verse}`;
+
+    if (expandedVerse === verseKey) {
+      setExpandedVerse(null);
+      setPassageData(null);
+      setPassageError('');
+      setPassageResult(null);
+      return;
+    }
+
+    setExpandedVerse(verseKey);
+    setPassageResult(result);
+    setPassageData(null);
+    void loadPassage(result);
   };
 
   const handleReadSummary = () => {
@@ -277,6 +293,8 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
                                   onClick={() => {
                                     setExpandedVerse(null);
                                     setPassageData(null);
+                                    setPassageError('');
+                                    setPassageResult(null);
                                   }}
                                 >
                                   <X className="h-4 w-4" />
@@ -296,9 +314,20 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
                             </div>
                           </div>
                         ) : (
-                          <p className="text-sm text-muted-foreground text-center py-4">
-                            {language === 'en' ? 'Failed to load passage' : 'Falha ao carregar passagem'}
-                          </p>
+                          <div role="alert" className="flex flex-col items-center gap-3 py-4 text-center">
+                            <p className="text-sm text-destructive">
+                              {passageError || (language === 'en' ? 'Unable to load the Bible passage.' : 'Não foi possível carregar a passagem bíblica.')}
+                            </p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => passageResult && void loadPassage(passageResult)}
+                              disabled={!passageResult}
+                            >
+                              <RotateCcw className="h-4 w-4 mr-2" />
+                              {language === 'en' ? 'Try again' : 'Tentar novamente'}
+                            </Button>
+                          </div>
                         )}
                       </div>
                     )}
