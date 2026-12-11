@@ -103,12 +103,12 @@ const Dashboard = () => {
               {/* Progress Card */}
               <Card>
                 <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                       <Target className="h-5 w-5 text-primary" />
-                      <span className="font-medium">{language === 'en' ? 'Progress' : 'Progresso'}</span>
+                      <span className="text-sm font-medium sm:text-base">{language === 'en' ? 'Progress' : 'Progresso'}</span>
                     </div>
-                    <span className="text-2xl font-bold">{progress.percentage}%</span>
+                    <span className="text-xl font-bold sm:text-2xl">{progress.percentage}%</span>
                   </div>
                   <Progress value={progress.percentage} className="h-2" />
                   <p className="text-sm text-muted-foreground mt-2">
@@ -134,7 +134,7 @@ const Dashboard = () => {
               </Card>
 
               {/* Continue Reading Card */}
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/read/${nextUnreadDay}`)}>
+              <Card className="col-span-2 md:col-span-1 cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/read/${nextUnreadDay}`)}>
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <BookOpen className="h-5 w-5 text-primary" />

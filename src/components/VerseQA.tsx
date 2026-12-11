@@ -58,7 +58,7 @@ export const VerseQA = ({ versesText, reference, language }: VerseQAProps) => {
       console.error('Error asking question:', err);
       toast({
         title: language === 'en' ? 'Error' : 'Erro',
-        description: err instanceof Error ? err.message : 'Failed to get answer',
+        description: err instanceof Error ? err.message : (language === 'pt' ? 'Não foi possível obter a resposta' : 'Failed to get answer'),
         variant: 'destructive'
       });
       // Restore the question so user can try again

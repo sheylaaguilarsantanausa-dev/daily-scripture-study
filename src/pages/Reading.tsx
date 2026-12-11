@@ -12,7 +12,7 @@ import { useFavoriteVerses } from '@/hooks/useFavoriteVerses';
 import { useBibleAI } from '@/hooks/useBibleAI';
 import { useBibleReaderEnhanced } from '@/hooks/useBibleReaderEnhanced';
 import { useSynonymLookup } from '@/hooks/useSynonymLookup';
-import { useTextHighlight } from '@/hooks/useTextHighlight';
+import { useTextHighlight, highlightColorLabels } from '@/hooks/useTextHighlight';
 import { useWordLookupHistory } from '@/hooks/useWordLookupHistory';
 import { useReadingPosition } from '@/hooks/useReadingPosition';
 import { useVerseExplanation } from '@/hooks/useVerseExplanation';
@@ -278,20 +278,20 @@ const Reading = () => {
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 dark:from-slate-900 dark:to-slate-800">
       {/* Header */}
       <header className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm shadow-sm sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <Button variant="ghost" size="icon" className="shrink-0" aria-label={language === 'pt' ? 'Voltar' : 'Back'} onClick={() => navigate('/')}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-bold">{language === 'pt' ? 'Dia' : 'Day'} {dayNumber}</h1>
-              <p className="text-sm text-muted-foreground">{reading.reference[language]}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground break-words">{reading.reference[language]}</p>
             </div>
           </div>
           <Button
             onClick={handleToggleComplete}
             variant={completed ? "default" : "outline"}
-            className={cn(completed && "bg-green-600 hover:bg-green-700")}
+            className={cn("shrink-0", completed && "bg-green-600 hover:bg-green-700")}
           >
             <Check className="h-4 w-4 mr-2" />
             {completed ? (language === 'en' ? 'Completed' : 'Concluído') : (language === 'en' ? 'Mark Complete' : 'Concluir')}
@@ -299,7 +299,7 @@ const Reading = () => {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 py-4 sm:py-8 pb-24 space-y-6">
         <div className="flex gap-2">
           {isSupported && <Button variant="outline" disabled={!fullText} onClick={isReading ? (isPaused ? resume : pause) : handleReadAloud}><Volume2 className="mr-2 h-4 w-4" />{language === 'pt' ? (isReading ? (isPaused ? 'Continuar' : 'Pausar') : 'Ouvir') : (isReading ? (isPaused ? 'Resume' : 'Pause') : 'Listen')}</Button>}
           <Button variant={showStudyTools ? 'default' : 'outline'} aria-pressed={showStudyTools} onClick={() => setShowStudyTools(!showStudyTools)}><Sparkles className="mr-2 h-4 w-4" />{language === 'pt' ? 'Estudar' : 'Study'}</Button>
@@ -498,7 +498,7 @@ const Reading = () => {
                           color.class,
                           selectedColor === color.name && "ring-2 ring-offset-1 ring-primary"
                         )}
-                        title={color.name}
+                        title={highlightColorLabels[color.name]?.[language] || color.name}
                       />
                     ))}
                   </div>
@@ -507,7 +507,7 @@ const Reading = () => {
 
               {/* Speed Control */}
               {isSupported && (
-                <div className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4 p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-2">
                     <Gauge className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm font-medium">
@@ -523,7 +523,7 @@ const Reading = () => {
                     min={0.5}
                     max={2.0}
                     step={0.1}
-                    className="flex-1 max-w-[200px]"
+                    className="min-w-[140px] flex-1 max-w-[200px]"
                   />
                   <div className="flex gap-1">
                     <Button

@@ -6,6 +6,14 @@ interface Highlight {
   createdAt: string;
 }
 
+export const highlightColorLabels: Record<string, { en: string; pt: string }> = {
+  yellow: { en: 'Yellow', pt: 'Amarelo' },
+  green: { en: 'Green', pt: 'Verde' },
+  blue: { en: 'Blue', pt: 'Azul' },
+  pink: { en: 'Pink', pt: 'Rosa' },
+  purple: { en: 'Purple', pt: 'Roxo' },
+};
+
 const HIGHLIGHT_COLORS = [
   { name: 'yellow', class: 'bg-yellow-200 dark:bg-yellow-800/50' },
   { name: 'green', class: 'bg-green-200 dark:bg-green-800/50' },

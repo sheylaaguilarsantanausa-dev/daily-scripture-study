@@ -70,7 +70,7 @@ const BibleStories = ({ language }: BibleStoriesProps) => {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle className="flex items-center gap-2">
           <Book className="h-5 w-5" />
           {language === 'en' ? 'Bible Stories' : 'Histórias da Bíblia'}
@@ -81,7 +81,7 @@ const BibleStories = ({ language }: BibleStoriesProps) => {
             : 'Explore histórias famosas da Bíblia'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-4 pt-0">
         <Select value={selectedStory} onValueChange={handleStorySelect}>
           <SelectTrigger>
             <SelectValue placeholder={language === 'en' ? 'Select a story...' : 'Selecione uma história...'} />

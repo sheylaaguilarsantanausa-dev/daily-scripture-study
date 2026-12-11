@@ -8,6 +8,7 @@ import { StickyNote, Calendar, ChevronRight, Loader2, X } from 'lucide-react';
 import { readingPlan } from '@/data/readingPlan';
 import { chronologicalPlan } from '@/data/chronologicalPlan';
 import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface Note {
   id: string;
@@ -58,7 +59,7 @@ export const StudyNotesViewer = ({ language, readingPlanType, onNavigateToDay }:
 
   const getReadingReference = (dayNumber: number) => {
     const reading = plan.find(r => r.day === dayNumber);
-    return reading?.reference[language] || `Day ${dayNumber}`;
+    return reading?.reference[language] || `${language === 'pt' ? 'Dia' : 'Day'} ${dayNumber}`;
   };
 
   if (loading) {
@@ -126,7 +127,11 @@ export const StudyNotesViewer = ({ language, readingPlanType, onNavigateToDay }:
                     </div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
                       <Calendar className="h-3 w-3" />
-                      {format(new Date(note.updated_at), 'MMM d, yyyy')}
+                      {format(
+                        new Date(note.updated_at),
+                        language === 'pt' ? "d 'de' MMM 'de' yyyy" : 'MMM d, yyyy',
+                        { locale: language === 'pt' ? ptBR : undefined }
+                      )}
                     </div>
                     
                     {expandedNote === note.id ? (

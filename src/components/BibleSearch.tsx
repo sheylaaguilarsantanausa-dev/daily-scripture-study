@@ -168,7 +168,7 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle className="flex items-center gap-2">
           <Search className="h-5 w-5" />
           {language === 'en' ? 'Search the Bible' : 'Pesquisar na Bíblia'}
@@ -179,16 +179,16 @@ const BibleSearch = ({ language }: BibleSearchProps) => {
             : 'Encontre versículos sobre qualquer tema, pessoa ou assunto. Clique em um versículo para ler o contexto completo.'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-4 pt-0">
         <div className="flex gap-2">
           <Input
-            placeholder={language === 'en' ? 'Search for topics, characters, themes...' : 'Pesquise tópicos, personagens, temas...'}
+            placeholder={language === 'en' ? 'Topic, person or keyword...' : 'Tema, pessoa ou palavra...'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyPress={handleKeyPress}
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
-          <Button onClick={handleSearch} disabled={loading || !query.trim()}>
+          <Button className="shrink-0" aria-label={language === 'en' ? 'Search' : 'Pesquisar'} onClick={handleSearch} disabled={loading || !query.trim()}>
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (

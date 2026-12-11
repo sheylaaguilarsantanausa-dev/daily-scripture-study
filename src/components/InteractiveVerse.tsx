@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { highlightColorLabels } from '@/hooks/useTextHighlight';
 
 interface InteractiveVerseProps {
   verseNumber: number;
@@ -101,7 +102,7 @@ export const InteractiveVerse = ({
         isFavorite && !isHighlighted && !isCurrentlyReading && "bg-red-50 dark:bg-red-900/20"
       )}
     >
-      <div className="flex items-start gap-1">
+      <div className="flex flex-wrap items-start gap-1 sm:flex-nowrap">
         <sup className="text-xs text-muted-foreground font-bold mr-1 pt-1 select-none">{verseNumber}</sup>
         
         <span className="flex-1">
@@ -232,8 +233,8 @@ export const InteractiveVerse = ({
 
         {/* Action buttons */}
         <div className={cn(
-          "flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
-          (isFavorite || isHighlighted || verseExplanation) && "opacity-100"
+          "flex basis-full sm:basis-auto justify-end items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity",
+          (isFavorite || isHighlighted || verseExplanation) && "sm:opacity-100"
         )}>
           {/* Play/Pause button */}
           {isReadingActive && isCurrentlyReading ? (
@@ -340,7 +341,7 @@ export const InteractiveVerse = ({
                       color.class,
                       selectedColor === color.name && "ring-2 ring-offset-2 ring-primary"
                     )}
-                    title={color.name}
+                    title={highlightColorLabels[color.name]?.[language] || color.name}
                   />
                 ))}
                 {isHighlighted && (

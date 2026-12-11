@@ -108,7 +108,7 @@ export const useProfile = () => {
     updateLanguage,
     updateReadingPlanType,
     updateCharacterStudy,
-    language: profile?.preferred_language || 'en',
+    language: profile?.preferred_language || (localStorage.getItem('bible-language') === 'pt' ? 'pt' : 'en'),
     readingPlanType: profile?.reading_plan_type || 'straight',
     characterStudy: profile?.character_study || null
   };

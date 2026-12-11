@@ -105,7 +105,7 @@ export const FloatingAudioControl = ({
         {/* Expanded controls */}
         {isExpanded && (
           <div className="px-3 pb-3 pt-0 border-t border-border/50">
-            <div className="flex items-center gap-3 pt-3">
+            <div className="flex flex-wrap items-center gap-3 pt-3">
               <Gauge className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs text-muted-foreground w-14">
                 {speed.toFixed(1)}x
@@ -116,7 +116,7 @@ export const FloatingAudioControl = ({
                 min={0.5}
                 max={2.0}
                 step={0.1}
-                className="flex-1"
+                className="min-w-[140px] flex-1"
               />
               <div className="flex gap-1">
                 <Button
