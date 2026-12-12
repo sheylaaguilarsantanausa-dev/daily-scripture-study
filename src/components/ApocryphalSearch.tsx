@@ -87,7 +87,7 @@ const ApocryphalSearch = ({ language }: ApocryphalSearchProps) => {
         <div className="flex gap-2">
           <Input
             placeholder={language === 'en' 
-              ? 'Angels, wisdom, prophecies...' 
+              ? 'Angels, wisdom, prophecies...'
               : 'Anjos, sabedoria, profecias...'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}

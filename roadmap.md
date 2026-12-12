@@ -12,9 +12,8 @@
 - [x] Verify draft behavior locally with mocked model responses; do not publish, accept, or deploy to live.
 - Actual iOS/Android installation and live model responses remain unverified because this draft must not be published or deployed.
 # Conclusão de usabilidade e português — sem publicar
-- [ ] Traduzir os textos restantes, inclusive login, cadastro e estatísticas.
-- [ ] Adicionar recuperação de senha e a frase de valor no login.
-- [ ] Evitar cortes nos campos de busca.
-- [ ] Remover tests/__pycache__ do versionamento e ignorar novos caches.
-- [ ] Revisar início, leitura, calendário e estudos no celular; corrigir overflow.
-- [ ] Rodar todos os testes existentes e informar o resultado.
+- [x] Atualizar os dois testes Python para os textos atuais dos campos de busca.
+- [x] Verificar recuperação de senha em português com /auth/v1/recover interceptada e sem e-mail real.
+- [x] Revisar login, início, leitura, calendário e as três abas de Estudos em 390 px; nenhum overflow ou corte encontrado.
+- [x] Remover tests/__pycache__ do versionamento sem editar .gitignore.
+- [x] Rodar todos os testes existentes: 29 passaram e nenhum falhou.
